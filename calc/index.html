@@ -515,6 +515,7 @@ const storageAdapter={upload:async(file,opts)=>{
   if(error)throw err(error);return{id:path};
 }};
 async function cargar(){
+  if(!abierta)return;
   const {data,error}=await SB.from('fac_facturas').select('*').order('fecha');
   if(error){aviso('No se pudieron cargar las facturas.');return}
   facturas=data.map(deFila);
@@ -535,8 +536,8 @@ async function entrar(){
   if(owner){setTimeout(()=>pdfLib().catch(()=>{}),1500);assets=storageAdapter;$('drop').hidden=false;$('dropCsf').hidden=false;$('cNuevo').hidden=false;irA('edit')}
   else{$('drop').hidden=true;$('tEdit').hidden=true;$('tVer').textContent='Facturas';irA('ver')}
   await cargar();
-  SB.channel('fac').on('postgres_changes',{event:'*',schema:'public',table:'fac_facturas'},recargar).on('postgres_changes',{event:'*',schema:'public',table:'fac_clientes'},recargar).on('postgres_changes',{event:'*',schema:'public',table:'fac_docs'},recargar).subscribe();
-  setInterval(()=>{if(!document.hidden)cargar()},60000);
+  if(!window.__suscrito){window.__suscrito=true;SB.channel('fac').on('postgres_changes',{event:'*',schema:'public',table:'fac_facturas'},recargar).on('postgres_changes',{event:'*',schema:'public',table:'fac_clientes'},recargar).on('postgres_changes',{event:'*',schema:'public',table:'fac_docs'},recargar).subscribe();
+  setInterval(()=>{if(!document.hidden&&abierta)cargar()},60000);}
 }
 $('lForm').addEventListener('submit',async e=>{
   e.preventDefault();$('lMsg').textContent='Entrando…';
@@ -681,14 +682,15 @@ $('cKeys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(
 document.addEventListener('keydown',e=>{if($('calc').hidden)return;const m={Enter:'=',Escape:'C',Backspace:'del',',':'.'};const k=m[e.key]||e.key;if(/^[\d.+\-*/=]$/.test(k)||k==='C'||k==='del'||k==='%'){e.preventDefault();cTecla(k)}});
 function abrir(){
   $('calc').hidden=true;abierta=true;
-  if(!cargada){cargada=true;entrar()}else{SB.auth.getSession().then(({data})=>{if(!data.session){$('login').hidden=false;$('app').hidden=true}else{$('login').hidden=true;$('app').hidden=false;cargar()}})}
+  $('login').hidden=false;$('app').hidden=true;$('lUser').value='';$('lPass').value='';$('lMsg').textContent='';setTimeout(()=>$('lUser').focus(),50);
 }
-function cerrar(){if(!abierta)return;abierta=false;$('calc').hidden=false;$('login').hidden=true;$('app').hidden=true;document.querySelectorAll('#mDel,#mPass').forEach(x=>x.hidden=true);cTecla('C')}
+function cerrar(){if(!abierta)return;abierta=false;SB.auth.signOut({scope:'local'}).catch(()=>{});facturas=[];comis={};clientes=[];docs=[];$('calc').hidden=false;$('login').hidden=true;$('app').hidden=true;document.querySelectorAll('#mDel,#mPass').forEach(x=>x.hidden=true);cTecla('C')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cerrar()});
 let ultimoToque=Date.now();['pointerdown','keydown','input','scroll'].forEach(t=>document.addEventListener(t,()=>{ultimoToque=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{if(abierta&&Date.now()-ultimoToque>3*60*1000)cerrar()},15000);
 window.addEventListener('pagehide',cerrar);
 $('bSalir').addEventListener('click',()=>{abierta=false});
+SB.auth.signOut({scope:'local'}).catch(()=>{});
 render();
 }
 </script>
