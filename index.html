@@ -1161,6 +1161,7 @@ button{cursor:pointer;border:0;background:none}
       </div>
     </div>
   </div>
+  <div style="display:flex;gap:10px;margin-top:18px"><button class="btn btn-ghost" style="flex:1" id="b-backup">⬇️ Respaldar datos</button><button class="btn btn-ghost" style="flex:1" id="b-restore">⬆️ Restaurar respaldo</button></div><input type="file" id="f-restore" accept="application/json,.json" style="display:none">
   <button class="btn btn-ghost" style="margin-top:18px" id="b-reset2">Reiniciar prototipo</button>
 </section>
 <!-- ================= OPERADOR: ENTRADA ================= -->
@@ -1506,6 +1507,16 @@ const fx=$('#bgfx');for(let i=0;i<38;i++){const d=document.createElement('i');d.
 
 /* toast */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* respaldo local */
+(function(){const SKIP=['bl-jv-key','bl-sb'];
+function pack(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if((k.startsWith('bordalink')||k.startsWith('bl-'))&&!SKIP.includes(k))d[k]=localStorage.getItem(k)}return{app:'BordaLink',v:1,fecha:new Date().toISOString(),datos:d}}
+document.addEventListener('click',e=>{const b=e.target.closest('#b-backup,#b-restore');if(!b)return;
+ if(b.id==='b-backup'){try{const blob=new Blob([JSON.stringify(pack(),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BordaLink-respaldo-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Respaldo descargado ✓')}catch(x){toast('No se pudo crear el respaldo')}}
+ else document.getElementById('f-restore').click()});
+document.addEventListener('change',e=>{if(e.target.id!=='f-restore')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='BordaLink'||!o.datos)throw 0;if(!confirm('¿Reemplazar los datos de este dispositivo con el respaldo del '+(o.fecha||'').slice(0,10)+'?'))return;Object.entries(o.datos).forEach(([k,v])=>localStorage.setItem(k,v));toast('Respaldo restaurado ✓');setTimeout(()=>location.reload(),900)}catch(x){toast('Ese archivo no es un respaldo de BordaLink')}};r.readAsText(f);e.target.value=''});
+})();
 $$('[data-toast]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.toast)));
 
 /* stepper + progreso */
