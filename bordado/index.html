@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es-MX"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BordaLink · Ponchado y bordado</title>
+<meta name="theme-color" content="#05060f">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: herramienta de taller, precisa y rápida
+   IDEA la mesa de la bordadora industrial: tela tensada en el bastidor, hoja de ponchado a un lado
+   PICTURE el bordado realista en vivo, grande, dentro de un bastidor
+   COLOUR acero grafito, tinta clara, azul eléctrico BordaLink, morado de apoyo, ámbar solo para alertas
+   TYPE Barlow Condensed (rotulación industrial) + Barlow
+   LAYOUT laptop: bastidor a la izquierda, hoja técnica a la derecha; celular: título, bastidor, controles */
+:root{color-scheme:dark;--bg:#05060f;--panel:#0b0d1f;--panel2:#10132b;--ink:#eef0ff;--mute:#9aa0c8;--line:#23264a;--acc:#7c3aed;--acc2:#3b82f6;--warn:#f59e0b;--bad:#ef4444;--ok:#22c55e}
+*{box-sizing:border-box;min-width:0}
+body{background:radial-gradient(900px 500px at 10% -10%,rgba(124,58,237,.22),transparent 60%),radial-gradient(900px 500px at 110% 10%,rgba(59,130,246,.16),transparent 60%),var(--bg);min-height:100vh;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1300px;margin:0 auto;padding-block:16px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.logo{font:700 22px/1 Montserrat,sans-serif;letter-spacing:.02em}
+.logo b{color:#a78bfa}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Montserrat,sans-serif;letter-spacing:-.01em;margin:4px 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.hoop{position:relative;background:#222;border-radius:12px;overflow:auto;height:min(72vh,720px,calc(100vw - 24px));touch-action:pan-x pan-y;border:1px solid var(--line)}
+.hoop canvas{display:block;margin:auto}
+.hoopbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:600 15px Inter,sans-serif;padding:9px 14px;border-radius:10px;cursor:pointer;min-height:42px}
+.btn:hover{border-color:var(--acc)}
+.btn.main{background:linear-gradient(90deg,#7c3aed,#a855f7);border:0;color:#fff;font-size:17px;box-shadow:0 0 22px rgba(124,58,237,.4)}
+.logo{font-size:clamp(16px,4.4vw,22px)!important}
+.back{color:#a78bfa;white-space:nowrap;font-weight:600;text-decoration:none;margin-left:auto;font-size:15px}
+header img{width:38px;height:38px;border-radius:10px}
+.wm{position:absolute;inset:0;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;transform:rotate(-24deg) scale(1.4);opacity:.1;font:800 14px Montserrat,sans-serif;color:#fff;letter-spacing:.08em}
+.cli .own{display:none!important}.own2{display:none}.cli .own2{display:block}
+.btn.big{width:100%;font-size:18px;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat span{display:block;color:var(--mute);font-size:13px}
+.stat b{font:700 24px/1.1 Montserrat,sans-serif;white-space:nowrap}
+.light{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px}
+.light.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.light.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.light.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+h2{font:700 22px/1.1 Montserrat,sans-serif;margin:0 0 10px}
+h3{font:600 15px/1.2 Inter,sans-serif;margin:14px 0 6px;color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.f label{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.f input,.f select{width:100%;font:16px Inter,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:8px 0}
+.chk input{width:20px;height:20px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.swatch{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 8px 4px 4px;font-size:14px}
+.swatch input[type=color]{width:30px;height:30px;border:0;padding:0;background:none;border-radius:6px}
+.swatch.off{opacity:.45;text-decoration:line-through}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid #0004}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;background:var(--panel2)}
+.drop.over{border-color:var(--acc)}
+.note{font-size:14px;color:var(--mute)}
+.exp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prog{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+details summary{cursor:pointer;font-weight:600;padding:6px 0}
+</style>
+</head><body>
+
+<div class="wrap">
+<header><img src="../icon-192.png" alt=""><div class="logo">BORDA<b>LINK</b> · Ponchado y bordado</div><a class="back" href="../">← Volver a BordaLink</a></header>
+<h1>Imagen a bordado industrial</h1>
+<p class="sub">Sube tu diseño, mira cómo queda bordado y descarga el archivo. Lo demás ya va con tus reglas de taller.</p>
+
+<div class="grid">
+<section>
+  <div class="hoopbar">
+    <div class="seg" id="mode">
+      <button data-m="real" aria-pressed="true">Bordado</button>
+      <button data-m="stitch" aria-pressed="false">Puntadas</button>
+      <button data-m="types" aria-pressed="false">Tipos</button>
+      <button data-m="orig" aria-pressed="false">Original</button>
+    </div>
+    <div class="seg" id="zoom">
+      <button data-z="1" aria-pressed="true">1×</button>
+      <button data-z="2" aria-pressed="false">2×</button>
+      <button data-z="4" aria-pressed="false">4×</button>
+    </div>
+  </div>
+  <div class="hoop" id="hoop"><canvas id="cv"></canvas><div class="wm own2" id="wm"></div></div>
+  <div class="legend" id="legend"></div>
+  <div class="stats" id="stats"></div>
+  <div id="sem"></div>
+</section>
+
+<aside>
+  <div class="card">
+    <div class="drop" id="drop">
+      <button class="btn main big" id="upBtn">Sube tu imagen</button>
+      <input type="file" id="file" accept="image/*" hidden>
+      <p class="note" style="margin:10px 0 0">PNG, JPG o logo de WhatsApp. O <a href="#" id="demo">usa el parche de prueba Acapulco</a>.</p>
+      <div class="prog"><i id="prog"></i></div>
+      <p class="note" id="status" style="margin:6px 0 0">Listo.</p>
+    </div>
+
+    <h3>Así se ve en la tela</h3>
+    <div class="fields">
+      <div class="f"><label for="fabric">Tela</label><select id="fabric">
+        <option value="#16171b">Gabardina negra</option><option value="#f2f0ea">Gabardina blanca</option>
+        <option value="#1d2a4a">Marino</option><option value="#7d7f84">Gris jaspe</option>
+        <option value="#b8292f">Rojo</option><option value="#c9b48a">Beige</option><option value="none">Sin tela (PNG para DTF)</option></select></div>
+      <div class="f"><label for="light">Dirección de la luz</label><input type="range" id="light" min="0" max="359" value="315"></div>
+    </div>
+
+    <h3>Colores de hilo (toca para cambiar)</h3>
+    <div class="sw" id="swatches"><span class="note">Aparecen al subir el diseño.</span></div>
+
+    <a class="btn main big own2" href="../" id="cliBack" style="text-align:center;text-decoration:none;margin-top:14px">Volver y pedir mi bordado</a>
+    <div class="own"><h3>Descargar</h3>
+    <div class="exp">
+      <button class="btn" id="exDst">DST (Dahao)</button>
+      <button class="btn" id="exSvg">SVG puntadas</button>
+      <button class="btn" id="exPng">PNG bordado HD</button>
+      <button class="btn" id="exClean">PNG mejorado</button>
+    </div>
+    <p class="note">EMB es formato cerrado de Wilcom y no se puede escribir fuera de Wilcom. Abre el DST en Wilcom y guárdalo como EMB.</p></div>
+  </div>
+
+  <details class="card own" style="margin-top:16px">
+    <summary><b>Ajustes de ponchado</b> <span class="note">· ya trae tus valores de taller</span></summary>
+    <div class="fields">
+      <div class="f"><label for="pW">Ancho del diseño (cm)</label><input id="pW" type="number" step="0.5" min="2" max="30" value="10"></div>
+      <div class="f"><label for="pC">Colores (0 = auto)</label><input id="pC" type="number" min="0" max="12" value="0"></div>
+      <div class="f"><label for="pDS">Densidad plumetis (mm)</label><input id="pDS" type="number" step="0.01" value="0.35"></div>
+      <div class="f"><label for="pDT">Densidad tatami (mm)</label><input id="pDT" type="number" step="0.01" value="0.35"></div>
+      <div class="f"><label for="pTire">Tire / compensación (mm)</label><input id="pTire" type="number" step="0.01" value="0.35"></div>
+      <div class="f"><label for="pLen">Largo puntada tatami (mm)</label><input id="pLen" type="number" step="0.1" value="3.5"></div>
+      <div class="f"><label for="pSD">Letras ≤ 1 cm: densidad</label><input id="pSD" type="number" step="0.01" value="0.30"></div>
+      <div class="f"><label for="pST">Letras ≤ 1 cm: tire</label><input id="pST" type="number" step="0.01" value="0.30"></div>
+      <div class="f"><label for="pSat">Plumetis hasta (mm de ancho)</label><input id="pSat" type="number" step="0.5" value="4"></div>
+      <div class="f"><label for="pUL">Refuerzo</label><select id="pUL"><option value="auto">Según tamaño</option><option value="yes">Siempre</option><option value="no">Nunca</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="pEnh" checked> Mejora de píxeles (quita pixelado y bordes borrosos)</label>
+    <label class="chk"><input type="checkbox" id="pBg" checked> Quitar fondo automáticamente</label>
+    <label class="chk"><input type="checkbox" id="pTie"> Nudo inicial y final en conectores</label>
+    <button class="btn main big" id="run">Ponchar de nuevo</button>
+    <details style="margin-top:10px"><summary>Reglas que aplica</summary>
+      <p class="note">Menos de 0.8 mm de ancho: corrido ida y vuelta. Hasta 4 mm (o contornos alargados hasta 7 mm): plumetis siguiendo la forma. Más ancho: tatami horizontal. Refuerzo según tamaño: piezas de 4 cm o más llevan tatami cruzado (tatami) o zigzag (plumetis de 2 mm o más); de 1 a 4 cm solo corrido al centro o contorno; menores de 1 cm sin refuerzo. Letras y piezas de 1 cm o menos usan su densidad y tire propios. Saltos de más de 2 mm llevan corte. Sin nudos en conectores. Orden: por capas de atrás hacia adelante, cada color seguido, letras al final.</p>
+    </details>
+  </details>
+</aside>
+</div>
+
+<details class="card own" style="margin-top:16px">
+  <summary><b>Hoja de ponchado</b> <span class="note">· objeto por objeto, en orden de bordado</span></summary>
+  <div class="scroll"><table id="objs"><thead><tr><th>#</th><th>Color</th><th>Puntada</th><th>Tamaño</th><th>Densidad</th><th>Refuerzo</th><th>Puntadas</th></tr></thead><tbody></tbody></table></div>
+</details>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const tick=()=>new Promise(r=>setTimeout(r,0));
+let SRC=null, R=null, mode='real', zoom=1;
+const st={pxmm:0.1};
+
+function P(){return{
+  w:+$('pW').value||10,nc:+$('pC').value|0,ds:+$('pDS').value||.35,dt:+$('pDT').value||.35,tire:+$('pTire').value||0,
+  len:+$('pLen').value||3.5,sd:+$('pSD').value||.3,stire:+$('pST').value||0,sat:+$('pSat').value||4,ul:$('pUL').value,
+  enh:$('pEnh').checked,bg:$('pBg').checked,tie:$('pTie').checked,small:10,big:40,run:.8,trim:2}}
+function status(t,p){$('status').textContent=t;if(p!=null)$('prog').style.width=p+'%'}
+
+/* ---------- 1. imagen de trabajo + mejora de píxeles ---------- */
+function workImage(img,p){
+  const mm=p.w*10;let pxmm=0.1;let W=Math.round(mm/pxmm),H=Math.round(W*img.height/img.width);
+  if(Math.max(W,H)>1400){const k=1400/Math.max(W,H);W=Math.round(W*k);H=Math.round(H*k);pxmm=mm/W}
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  // escalado por etapas: suaviza los "escalones" de imágenes chicas
+  let cur=img,cw=img.width,ch=img.height;
+  if(p.enh&&cw<W/2){while(cw*2<W){const t=document.createElement('canvas');t.width=cw*2;t.height=ch*2;const tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(cur,0,0,t.width,t.height);cur=t;cw*=2;ch*=2}}
+  x.drawImage(cur,0,0,W,H);
+  const d=x.getImageData(0,0,W,H);
+  if(p.enh){median(d.data,W,H);median(d.data,W,H)}
+  return{W,H,pxmm,data:d.data};
+}
+function median(a,W,H){ // mediana 3x3 por canal: quita ruido JPG y bordes dentados, conserva orillas
+  const o=new Uint8ClampedArray(a);const v=new Array(9);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=(y*W+x)*4;
+    for(let ch=0;ch<4;ch++){let k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)v[k++]=a[i+(dy*W+dx)*4+ch];v.sort((m,n)=>m-n);o[i+ch]=v[4]}}
+  a.set(o);
+}
+
+/* ---------- 2. colores planos ---------- */
+function quantize(w,p){
+  const {W,H,data}=w,N=W*H,lab=new Int16Array(N).fill(-2);
+  for(let i=0;i<N;i++)if(data[i*4+3]<128)lab[i]=-1;
+  if(p.bg){ // relleno desde las orillas sobre el color dominante del borde
+    const hist=new Map();const key=i=>((data[i*4]>>4)<<8)|((data[i*4+1]>>4)<<4)|(data[i*4+2]>>4);
+    const border=[];for(let x=0;x<W;x++){border.push(x,(H-1)*W+x)}for(let y=0;y<H;y++){border.push(y*W,y*W+W-1)}
+    for(const i of border)if(lab[i]!==-1){const k=key(i);hist.set(k,(hist.get(k)||0)+1)}
+    let bk=-1,bn=0;hist.forEach((n,k)=>{if(n>bn){bn=n;bk=k}});
+    if(bn>border.length*.35){const br=((bk>>8)&15)*16+8,bgc=((bk>>4)&15)*16+8,bb=(bk&15)*16+8;
+      const near=i=>Math.abs(data[i*4]-br)+Math.abs(data[i*4+1]-bgc)+Math.abs(data[i*4+2]-bb)<70;
+      const q=[];for(const i of border)if(lab[i]!==-1&&near(i)){lab[i]=-1;q.push(i)}
+      while(q.length){const i=q.pop(),x=i%W;for(const j of [i-1,i+1,i-W,i+W]){if(j<0||j>=N)continue;if((j===i-1&&x===0)||(j===i+1&&x===W-1))continue;if(lab[j]===-2&&near(j)){lab[j]=-1;q.push(j)}}}}
+  }
+  // muestras
+  const S=[];const step=Math.max(1,Math.floor(N/60000));
+  for(let i=0;i<N;i+=step)if(lab[i]===-2)S.push(data[i*4],data[i*4+1],data[i*4+2]);
+  const ns=S.length/3;if(!ns)return null;
+  // colores iniciales por histograma
+  const h=new Map();for(let s=0;s<ns;s++){const k=((S[s*3]>>4)<<8)|((S[s*3+1]>>4)<<4)|(S[s*3+2]>>4);h.set(k,(h.get(k)||0)+1)}
+  const bins=[...h.entries()].sort((a,b)=>b[1]-a[1]).map(([k,n])=>[((k>>8)&15)*16+8,((k>>4)&15)*16+8,(k&15)*16+8,n]);
+  const C=[];const maxK=p.nc||12;
+  for(const b of bins){if(C.length>=maxK)break;if(!p.nc&&b[3]<ns*.003)break;
+    if(C.every(c=>dist(c,b)>(p.nc?20:34)))C.push([b[0],b[1],b[2]])}
+  // k-means
+  for(let it=0;it<10;it++){const acc=C.map(()=>[0,0,0,0]);
+    for(let s=0;s<ns;s++){const px=[S[s*3],S[s*3+1],S[s*3+2]];let bi=0,bd=1e9;C.forEach((c,ci)=>{const d=dist(c,px);if(d<bd){bd=d;bi=ci}});const a=acc[bi];a[0]+=px[0];a[1]+=px[1];a[2]+=px[2];a[3]++}
+    acc.forEach((a,ci)=>{if(a[3])C[ci]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]});
+    if(!p.nc&&it>=3){ // juntar hilos casi iguales y quitar los que casi no se usan
+      for(let a=C.length-1;a>=0;a--){if(acc[a][3]<ns*.004&&C.length>1){C.splice(a,1);acc.splice(a,1);continue}
+        for(let b=0;b<a;b++)if(dist(C[a],C[b])<26){C.splice(a,1);acc.splice(a,1);break}}}}
+  for(let i=0;i<N;i++)if(lab[i]===-2){const px=[data[i*4],data[i*4+1],data[i*4+2]];let bi=0,bd=1e9;C.forEach((c,ci)=>{const d=dist(c,px);if(d<bd){bd=d;bi=ci}});lab[i]=bi}
+  // filtro de mayoría (orillas limpias)
+  for(let pass=0;pass<2;pass++){const o=new Int16Array(lab);const cnt=new Map();
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;cnt.clear();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const l=lab[i+dy*W+dx];cnt.set(l,(cnt.get(l)||0)+1)}
+      let bl=lab[i],bn=0;cnt.forEach((n,l)=>{if(n>bn){bn=n;bl=l}});if(bn>=5)o[i]=bl}lab.set(o)}
+  return{lab,colors:C.map(c=>c.map(Math.round))};
+}
+function dist(a,b){const dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];return Math.sqrt(2*dr*dr+4*dg*dg+3*db*db)/3}
+
+/* ---------- 3. piezas (componentes), limpieza, distancia ---------- */
+function components(lab,W,H,minPx){
+  const N=W*H,id=new Int32Array(N).fill(-1),comps=[];
+  const label=()=>{id.fill(-1);comps.length=0;
+    for(let i=0;i<N;i++){if(lab[i]<0||id[i]>=0)continue;const c={id:comps.length,col:lab[i],px:[],x0:1e9,y0:1e9,x1:-1,y1:-1};const q=[i];id[i]=c.id;
+      while(q.length){const j=q.pop();c.px.push(j);const x=j%W,y=(j/W)|0;if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
+        if(x>0&&id[j-1]<0&&lab[j-1]===c.col){id[j-1]=c.id;q.push(j-1)}if(x<W-1&&id[j+1]<0&&lab[j+1]===c.col){id[j+1]=c.id;q.push(j+1)}
+        if(y>0&&id[j-W]<0&&lab[j-W]===c.col){id[j-W]=c.id;q.push(j-W)}if(y<H-1&&id[j+W]<0&&lab[j+W]===c.col){id[j+W]=c.id;q.push(j+W)}}
+      comps.push(c)}};
+  label();
+  // piezas basura: se van al color vecino más común
+  let changed=false;
+  for(const c of comps){if(c.px.length>=minPx)continue;const cnt=new Map();
+    for(const j of c.px){for(const k of [j-1,j+1,j-W,j+W]){if(k<0||k>=N)continue;const l=lab[k];if(l!==c.col)cnt.set(l,(cnt.get(l)||0)+1)}}
+    let bl=-1,bn=0;cnt.forEach((n,l)=>{if(n>bn){bn=n;bl=l}});for(const j of c.px)lab[j]=bl;changed=true}
+  if(changed)label();
+  return{id,comps};
+}
+function distanceT(id,W,H){
+  const N=W*H,d=new Float32Array(N),INF=1e6,r2=Math.SQRT2;
+  for(let i=0;i<N;i++){if(id[i]<0){d[i]=0;continue}const x=i%W,y=(i/W)|0;
+    d[i]=(x===0||y===0||x===W-1||y===H-1||id[i-1]!==id[i]||id[i+1]!==id[i]||id[i-W]!==id[i]||id[i+W]!==id[i])?1:INF}
+  for(let y=1;y<H;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(d[i]<=1)continue;const c=id[i];let v=d[i];
+    if(id[i-1]===c)v=Math.min(v,d[i-1]+1);if(id[i-W]===c)v=Math.min(v,d[i-W]+1);if(id[i-W-1]===c)v=Math.min(v,d[i-W-1]+r2);if(id[i-W+1]===c)v=Math.min(v,d[i-W+1]+r2);d[i]=v}
+  for(let y=H-2;y>=0;y--)for(let x=W-2;x>0;x--){const i=y*W+x;if(d[i]<=1)continue;const c=id[i];let v=d[i];
+    if(id[i+1]===c)v=Math.min(v,d[i+1]+1);if(id[i+W]===c)v=Math.min(v,d[i+W]+1);if(id[i+W+1]===c)v=Math.min(v,d[i+W+1]+r2);if(id[i+W-1]===c)v=Math.min(v,d[i+W-1]+r2);d[i]=v}
+  return d;
+}
+
+/* ---------- 4. esqueleto (para plumetis y corrido) ---------- */
+function skeleton(c,id,W){
+  const ox=c.x0-1,oy=c.y0-1,w=c.x1-c.x0+3,h=c.y1-c.y0+3,m=new Uint8Array(w*h);
+  for(const j of c.px){m[((j/W|0)-oy)*w+(j%W-ox)]=1}
+  const del=[];let changed=true;
+  while(changed){changed=false;for(let s=0;s<2;s++){del.length=0;
+    for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!m[i])continue;
+      const p2=m[i-w],p3=m[i-w+1],p4=m[i+1],p5=m[i+w+1],p6=m[i+w],p7=m[i+w-1],p8=m[i-1],p9=m[i-w-1];
+      const B=p2+p3+p4+p5+p6+p7+p8+p9;if(B<2||B>6)continue;
+      const A=(!p2&&p3)+(!p3&&p4)+(!p4&&p5)+(!p5&&p6)+(!p6&&p7)+(!p7&&p8)+(!p8&&p9)+(!p9&&p2);if(A!==1)continue;
+      if(s===0){if(p2*p4*p6||p4*p6*p8)continue}else{if(p2*p4*p8||p2*p6*p8)continue}del.push(i)}
+    for(const i of del)m[i]=0;if(del.length)changed=true}}
+  const N8=[-w,-w+1,1,w+1,w,w-1,-1,-w-1],ORD=[-w,1,w,-1,-w+1,w+1,w-1,-w-1];
+  const cn=i=>{let t=0;for(let k=0;k<8;k++){if(!m[i+N8[k]]&&m[i+N8[(k+1)%8]])t++}return t};
+  const deg=i=>{let t=0;for(const o of N8)if(m[i+o])t++;return t};
+  const kind=new Uint8Array(w*h);const sk=[];
+  for(let i=0;i<w*h;i++)if(m[i]){sk.push(i);const dg=deg(i),c2=cn(i);kind[i]=dg<=1?1:(c2>=3?3:2)}
+  const vis=new Uint8Array(w*h),paths=[];
+  const walk=(start,path)=>{let cur=start;vis[cur]=1;path.push(cur);
+    for(;;){let nx=-1;for(const o of ORD){const j=cur+o;if(m[j]&&!vis[j]&&!(path.length>1&&j===path[path.length-2])){nx=j;break}}
+      if(nx<0){for(const o of ORD){const j=cur+o;if(m[j]&&kind[j]===3&&j!==path[0]&&j!==path[path.length-2]){path.push(j);break}}break}
+      if(kind[nx]===3){path.push(nx);break}vis[nx]=1;path.push(nx);cur=nx}
+    paths.push(path)};
+  for(const i of sk)if(kind[i]===1&&!vis[i])walk(i,[]);
+  for(const i of sk)if(kind[i]===3){vis[i]=1;for(const o of ORD){const j=i+o;if(m[j]&&!vis[j]&&kind[j]!==3)walk(j,[i])}}
+  for(const i of sk)if(!vis[i]){walk(i,[]);const p=paths[paths.length-1];if(p.length>3)p.push(p[0])}
+  return paths.map(p=>({ends:[kind[p[0]],kind[p[p.length-1]]],pts:p.map(i=>[i%w+ox+.5,(i/w|0)+oy+.5])}));
+}
+
+/* ---------- 5. generadores de puntada (coordenadas en px) ---------- */
+function scanBlocks(rows){ // rows: [{t,runs:[[a,b]]}] -> bloques sin huecos (descomposición)
+  const blocks=[];let prev=[];
+  for(const r of rows){const cur=r.runs.map(([a,b])=>({a,b,blk:null}));
+    for(const c of cur){const ov=prev.filter(q=>q.a<c.b&&c.a<q.b);
+      if(ov.length===1&&cur.filter(z=>ov[0].a<z.b&&z.a<ov[0].b).length===1){c.blk=ov[0].blk}else{c.blk=[];blocks.push(c.blk)}
+      c.blk.push({t:r.t,a:c.a,b:c.b})}
+    prev=cur}
+  return blocks;
+}
+function tatamiPts(blocks,lenPx,ext,orient,startPt){ // orient 'h': t=y,u=x ; 'v': t=x,u=y
+  const out=[];let pos=startPt;
+  const P2=(t,u)=>orient==='h'?[u,t]:[t,u];
+  const remaining=blocks.filter(b=>b.length);
+  while(remaining.length){
+    let best=0,bestRev=false,bestFlip=false,bd=1e18;
+    remaining.forEach((b,bi)=>{for(const rev of [false,true])for(const flip of [false,true]){const r=rev?b[b.length-1]:b[0];const p=P2(r.t,flip?r.b+ext:r.a-ext);const d=pos?(p[0]-pos[0])**2+(p[1]-pos[1])**2:0;if(d<bd){bd=d;best=bi;bestRev=rev;bestFlip=flip}}});
+    const b=remaining.splice(best,1)[0];const rows=bestRev?b.slice().reverse():b;const seg=[];
+    rows.forEach((r,ri)=>{const a=r.a-ext,bb=r.b+ext;const ltr=(ri%2===0)!==bestFlip;const off=((Math.round(r.t*1000)%3+3)%3)*lenPx/3;
+      const us=[a];let g=Math.ceil((a-off)/lenPx)*lenPx+off;for(;g<bb;g+=lenPx){if(g-a>lenPx*.25&&bb-g>lenPx*.25)us.push(g)}us.push(bb);
+      if(!ltr)us.reverse();for(const u of us)seg.push(P2(r.t,u))});
+    if(seg.length){out.push(seg);pos=seg[seg.length-1]}}
+  return out;
+}
+function rowsFor(c,id,W,dt,stepPx,orient,inset){
+  const rows=[];const ok=i=>id[i]===c.id&&dt[i]>=inset;
+  if(orient==='h'){for(let y=c.y0+stepPx/2;y<=c.y1+1;y+=stepPx){const r=Math.min(c.y1,Math.floor(y));const runs=[];let s=-1;
+      for(let x=c.x0;x<=c.x1+1;x++){const inn=x<=c.x1&&ok(r*W+x);if(inn&&s<0)s=x;if(!inn&&s>=0){runs.push([s,x]);s=-1}}if(runs.length)rows.push({t:y,runs})}}
+  else{for(let x=c.x0+stepPx/2;x<=c.x1+1;x+=stepPx){const cc=Math.min(c.x1,Math.floor(x));const runs=[];let s=-1;
+      for(let y=c.y0;y<=c.y1+1;y++){const inn=y<=c.y1&&ok(y*W+cc);if(inn&&s<0)s=y;if(!inn&&s>=0){runs.push([s,y]);s=-1}}if(runs.length)rows.push({t:x,runs})}}
+  return rows;
+}
+function smoothPath(pts,r){if(pts.length<5)return pts;return pts.map((p,i)=>{let sx=0,sy=0,n=0;for(let k=-r;k<=r;k++){const q=pts[Math.max(0,Math.min(pts.length-1,i+k))];sx+=q[0];sy+=q[1];n++}return[sx/n,sy/n]})}
+function resample(pts,s){const out=[pts[0]];let acc=0;for(let i=1;i<pts.length;i++){let [x0,y0]=pts[i-1];const [x1,y1]=pts[i];let L=Math.hypot(x1-x0,y1-y0);
+    while(acc+L>=s){const t=(s-acc)/L;x0=x0+(x1-x0)*t;y0=y0+(y1-y0)*t;out.push([x0,y0]);L=Math.hypot(x1-x0,y1-y0);acc=0}acc+=L}
+  const last=pts[pts.length-1],pl=out[out.length-1];if(Math.hypot(last[0]-pl[0],last[1]-pl[1])>s*.3)out.push(last);return out}
+function extendEnds(pts,inside,maxPx){
+  const ext=(a,b)=>{const dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy)||1;const add=[];let x=a[0],y=a[1];
+    for(let t=0;t<maxPx;t+=.5){x+=dx/L*.5;y+=dy/L*.5;if(!inside(x,y))break;add.push([x,y])}return add};
+  if(pts.length<3)return pts;const k=Math.min(4,pts.length-1);
+  const s=ext(pts[0],pts[k]).reverse(),e=ext(pts[pts.length-1],pts[pts.length-1-k]);return[...s,...pts,...e]}
+let dtAt=null;
+function satinCols(path,inside,stepPx,compPx,maxW){
+  const pts=path,cols=[];const n=pts.length;
+  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-2)],b=pts[Math.min(n-1,i+2)];let tx=b[0]-a[0],ty=b[1]-a[1];const L=Math.hypot(tx,ty)||1;tx/=L;ty/=L;const nx=-ty,ny=tx;
+    const [cx,cy]=pts[i];if(!inside(cx,cy))continue;let d1=0,d2=0;
+    while(d1<maxW&&inside(cx+nx*(d1+.3),cy+ny*(d1+.3)))d1+=.3;while(d2<maxW&&inside(cx-nx*(d2+.3),cy-ny*(d2+.3)))d2+=.3;
+    const loc=dtAt?dtAt(cx,cy):maxW;const lim=Math.max(1.5,loc*1.8);if(d1>lim)d1=Math.min(d1,loc);if(d2>lim)d2=Math.min(d2,loc);
+    cols.push({c:[cx,cy],n:[nx,ny],d1:d1+.5,d2:d2+.5})}
+  void stepPx;void compPx;return cols}
+
+/* ---------- 6. ponchar ---------- */
+async function digitize(){
+  if(!SRC)return;const p=P();
+  status('Mejorando y limpiando imagen…',8);await tick();
+  const w=workImage(SRC,p);const {W,H,pxmm}=w;st.pxmm=pxmm;st.work=w;
+  status('Reduciendo a colores de hilo…',22);await tick();
+  const q=quantize(w,p);if(!q){status('No encontré diseño en la imagen.',0);return}
+  status('Separando piezas…',36);await tick();
+  const {id,comps}=components(q.lab,W,H,Math.round(0.8/(pxmm*pxmm)));
+  const dt=distanceT(id,W,H);
+  const area=new Array(q.colors.length).fill(0);comps.forEach(c=>area[c.col]+=c.px.length);
+  status('Generando puntadas…',50);await tick();
+  const objs=[];let k=0;
+  for(const c of comps){
+    if(++k%40===0){status('Generando puntadas… '+k+'/'+comps.length,50+40*k/comps.length);await tick()}
+    let md=0;for(const j of c.px)if(dt[j]>md)md=dt[j];
+    let widthMM=Math.max(pxmm,(2*md-1)*pxmm);let skel=null;
+    if(widthMM<=2*p.sat){skel=skeleton(c,id,W);const v=[];for(const pp of skel)for(const [sx,sy] of pp.pts){const j=Math.floor(sy)*W+Math.floor(sx);if(id[j]===c.id)v.push(dt[j])}
+      if(v.length>8){v.sort((a,b)=>a-b);const p80=v[Math.floor(v.length*.8)];widthMM=Math.max(pxmm,(2*p80-1)*pxmm)}}const wMM=(c.x1-c.x0+1)*pxmm,hMM=(c.y1-c.y0+1)*pxmm,sizeMM=Math.max(wMM,hMM);
+    const areaMM=c.px.length*pxmm*pxmm,elong=areaMM/(widthMM*widthMM);
+    const small=sizeMM<=p.small;
+    let type=widthMM<p.run?'run':(widthMM<=p.sat||(widthMM<=7&&elong>10))?'sat':'tat';
+    const dens=small?p.sd:(type==='tat'?p.dt:p.ds),tire=small?p.stire:p.tire;
+    const ulMode=p.ul==='no'?0:p.ul==='yes'?2:(small?0:sizeMM>=p.big?2:1); // 0 nada, 1 ligero, 2 completo
+    dtAt=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y);return(xi>=0&&yi>=0&&xi<W&&yi<H)?dt[yi*W+xi]:0};
+    const inside=(x,y)=>{const xi=Math.floor(x),yi=Math.floor(y);return xi>=0&&yi>=0&&xi<W&&yi<H&&id[yi*W+xi]===c.id};
+    const o={i:objs.length,col:c.col,type,small,sizeMM,widthMM,dens,tire,ul:'—',segs:[],cx:(c.x0+c.x1)/2,cy:(c.y0+c.y1)/2,area:c.px.length};
+    if(type!=='tat'){
+      let paths=skel||skeleton(c,id,W);
+      paths=paths.filter(pp=>{const L=pp.pts.length;const spur=(pp.ends[0]===1)!==(pp.ends[1]===1);return L>=3&&!(spur&&L<md*1.3+2&&paths.length>1)});
+      if(!paths.length){o.type=type='tat'}
+      else{
+        // ordenar caminos por cercanía
+        let pos=null;const ordered=[];const cut=Math.round(md*.9);const rest=paths.map(pp=>{let q2=pp.pts;if(q2.length>2*cut+6){if(pp.ends[0]===1)q2=q2.slice(cut);if(pp.ends[1]===1)q2=q2.slice(0,q2.length-cut)}return extendEnds(smoothPath(q2,2),inside,md*2.2+3)});
+        while(rest.length){let bi=0,br=false,bd=1e18;rest.forEach((pp,ii)=>{for(const r of [false,true]){const s=r?pp[pp.length-1]:pp[0];const d=pos?(s[0]-pos[0])**2+(s[1]-pos[1])**2:0;if(d<bd){bd=d;bi=ii;br=r}}});
+          const pp=rest.splice(bi,1)[0];if(br)pp.reverse();ordered.push(pp);pos=pp[pp.length-1]}
+        for(const pp of ordered){
+          if(type==='run'){const s=resample(pp,2.0/pxmm);o.segs.push({k:'top',pts:[...s,...s.slice(0,-1).reverse()]});continue}
+          const compPx=tire/2/pxmm,maxW=md*2+3;
+          const top=satinCols(resample(pp,dens/pxmm),inside,0,0,maxW);
+          if(top.length<1)continue;
+          // refuerzo
+          const ulPts=[];
+          if(ulMode===2&&widthMM>=2){const u=satinCols(resample(pp,2/pxmm),inside,0,0,maxW);const ins=0.4/pxmm;
+            u.forEach((cc,ii)=>{const s=ii%2?1:-1;const dd=Math.max(.5,(s>0?cc.d1:cc.d2)-ins);ulPts.push([cc.c[0]+cc.n[0]*dd*s,cc.c[1]+cc.n[1]*dd*s])});o.ul='Zigzag'}
+          else if(ulMode>=1&&widthMM>=1.2){resample(pp,2/pxmm).forEach(q2=>ulPts.push(q2));o.ul='Corrido al centro'}
+          const sat=[];
+          for(let ii=top.length-1;ii>=0;ii--){const cc=top[ii];const a=[cc.c[0]+cc.n[0]*(cc.d1+compPx),cc.c[1]+cc.n[1]*(cc.d1+compPx)],b=[cc.c[0]-cc.n[0]*(cc.d2+compPx),cc.c[1]-cc.n[1]*(cc.d2+compPx)];
+            if(ulPts.length){sat.push(a,b)}else{if(ii%2)sat.push(a,b);else sat.push(b,a)}}
+          if(ulPts.length){o.segs.push({k:'ul',pts:ulPts});o.segs.push({k:'top',pts:sat})}
+          else{const fwd=[];for(let ii=0;ii<top.length;ii++){const cc=top[ii];const a=[cc.c[0]+cc.n[0]*(cc.d1+compPx),cc.c[1]+cc.n[1]*(cc.d1+compPx)],b=[cc.c[0]-cc.n[0]*(cc.d2+compPx),cc.c[1]-cc.n[1]*(cc.d2+compPx)];fwd.push(a,b)}o.segs.push({k:'top',pts:fwd})}
+        }
+      }
+    }
+    if(type==='tat'){
+      const s=dens/pxmm,ext=tire/2/pxmm;let start=null;
+      if(ulMode===2){const r=rowsFor(c,id,W,dt,2/pxmm,'v',0.5/pxmm);tatamiPts(scanBlocks(r),3/pxmm,0,'v',null).forEach(sg=>{o.segs.push({k:'ul',pts:sg});start=sg[sg.length-1]});if(o.segs.length)o.ul='Tatami cruzado'}
+      else if(ulMode===1){const r=rowsFor(c,id,W,dt,0.1,'h',0);void r;
+        // contorno corrido interior
+        const ring=[];for(const j of c.px){const v=dt[j];if(v>=0.6/pxmm&&v<0.6/pxmm+1)ring.push(j)}
+        if(ring.length>20){const pts=ring.map(j=>[j%W+.5,(j/W|0)+.5]);const cx=o.cx,cy=o.cy;pts.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+          if(pts.every(pt=>inside(pt[0],pt[1]))&&c.px.length/((c.x1-c.x0+1)*(c.y1-c.y0+1))>.6){const rs=resample([...pts,pts[0]],2.5/pxmm);o.segs.push({k:'ul',pts:rs});start=rs[rs.length-1];o.ul='Contorno corrido'}}}
+      tatamiPts(scanBlocks(rowsFor(c,id,W,dt,s,'h',0)),p.len/pxmm,ext,'h',start).forEach(sg=>o.segs.push({k:'top',pts:sg}));
+    }
+    // a mm
+    o.segs.forEach(sg=>sg.pts=sg.pts.map(([x,y])=>[x*pxmm,y*pxmm]));
+    o.segs=o.segs.filter(sg=>sg.pts.length>1);
+    if(o.segs.length)objs.push(o);
+  }
+  status('Ordenando por capas y colores…',92);await tick();
+  // capas: color de mayor área primero; letras/piezas chicas al final; dentro de cada grupo, recorrido por cercanía
+  const corder=area.map((a,i)=>i).sort((a,b)=>area[b]-area[a]);
+  const groups=[];for(const sm of [false,true])for(const ci of corder){const g=objs.filter(o=>o.col===ci&&o.small===sm);if(g.length)groups.push(g)}
+  // fusionar grupos consecutivos del mismo color
+  const seqG=[];groups.forEach(g=>{const l=seqG[seqG.length-1];if(l&&l[0].col===g[0].col)l.push(...g);else seqG.push(g.slice())});
+  let pos=null;const ordered=[];
+  for(const g of seqG){
+    // por tipo dentro del color: tatami, plumetis, corrido (atrás → adelante)
+    const rank={tat:0,sat:1,run:2};const rest=g.slice();const out=[];
+    while(rest.length){let bi=0,bd=1e18;rest.forEach((o,ii)=>{const s=o.segs[0].pts[0];const d=(pos?(s[0]-pos[0])**2+(s[1]-pos[1])**2:0)+rank[o.type]*1e7;if(d<bd){bd=d;bi=ii}});
+      const o=rest.splice(bi,1)[0];out.push(o);const l=o.segs[o.segs.length-1].pts;pos=l[l.length-1]}
+    ordered.push(out)}
+  // secuencia de máquina
+  const X=[],Y=[],F=[],O=[],K=[];// F: 0 puntada, 1 salto, 2 corte, 3 cambio de color
+  const push=(x,y,f,o,k)=>{X.push(x);Y.push(y);F.push(f);O.push(o);K.push(k)};
+  let cur=null;let first=true;
+  for(const g of ordered){
+    if(!first){push(cur[0],cur[1],2,-1,0);push(cur[0],cur[1],3,-1,0)}
+    for(const o of g){for(const sg of o.segs){const s=sg.pts[0];const kk=sg.k==='ul'?1:0;
+        if(cur===null){push(s[0],s[1],1,o.i,kk)}
+        else{const d=Math.hypot(s[0]-cur[0],s[1]-cur[1]);
+          if(first===false&&F[F.length-1]===3){push(s[0],s[1],1,o.i,kk)}
+          else if(d>p.trim){push(cur[0],cur[1],2,-1,0);push(s[0],s[1],1,o.i,kk)}
+          else if(d>0.05)push(s[0],s[1],0,o.i,kk)}
+        first=false;
+        if(p.tie)tie(sg.pts,push,o.i,kk,true);
+        let lx=s[0],ly=s[1];
+        for(let ii=1;ii<sg.pts.length;ii++){const [x,y]=sg.pts[ii];const L=Math.hypot(x-lx,y-ly);
+          if(L<0.3&&ii<sg.pts.length-1)continue; // sin puntadas menores a 0.3 mm
+          const n=Math.ceil(L/7);for(let t=1;t<=n;t++)push(lx+(x-lx)*t/n,ly+(y-ly)*t/n,0,o.i,kk);lx=x;ly=y}
+        if(p.tie)tie(sg.pts,push,o.i,kk,false);
+        cur=[lx,ly]}}}
+  // centrar
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<X.length;i++){if(X[i]<x0)x0=X[i];if(X[i]>x1)x1=X[i];if(Y[i]<y0)y0=Y[i];if(Y[i]>y1)y1=Y[i]}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;for(let i=0;i<X.length;i++){X[i]-=cx;Y[i]-=cy}
+  // conteo puntadas por objeto
+  const cntO=new Array(objs.length).fill(0);for(let i=0;i<F.length;i++)if(F[i]===0&&O[i]>=0)cntO[O[i]]++;
+  objs.forEach(o=>o.n=cntO[o.i]);
+  R={X:Float32Array.from(X),Y:Float32Array.from(Y),F:Uint8Array.from(F),O:Int16Array.from(O),K:Uint8Array.from(K),objs,ordered,
+     colors:q.colors.map(c=>({rgb:c,on:true})),bw:x1-x0,bh:y1-y0,off:[cx,cy],lab:q.lab,W,H,pxmm};
+  status('Listo: '+R.objs.length+' objetos.',100);
+  renderAll();
+}
+function tie(pts,push,o,k,start){ // nudo de 3 puntadas cortas (solo si el usuario lo activa)
+  const a=start?pts[0]:pts[pts.length-1],b=start?pts[1]:pts[pts.length-2];if(!b)return;const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,u=0.4/L;
+  push(a[0]+dx*u,a[1]+dy*u,0,o,k);push(a[0],a[1],0,o,k);push(a[0]+dx*u,a[1]+dy*u,0,o,k);push(a[0],a[1],0,o,k)}
+
+/* ---------- 7. vista ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+function hex(c){return'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
+function shade(c,f){return c.map(v=>f<1?v*f:v+(255-v)*(f-1))}
+let fabCache={};
+function fabricPattern(col,sc){
+  const key=col+sc;if(fabCache[key])return fabCache[key];
+  const t=document.createElement('canvas');const s=Math.max(8,Math.round(sc*1.2));t.width=t.height=s*4;const x=t.getContext('2d');
+  x.fillStyle=col;x.fillRect(0,0,t.width,t.height);
+  const rgb=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let i=-t.width;i<t.width*2;i+=Math.max(2,s/3)){x.strokeStyle=hex(shade(rgb,1.06+rnd()*.05));x.lineWidth=Math.max(1,s/7);x.beginPath();x.moveTo(i,0);x.lineTo(i+t.height,t.height);x.stroke();
+    x.strokeStyle=hex(shade(rgb,.9));x.lineWidth=Math.max(.6,s/14);x.beginPath();x.moveTo(i+s/6,0);x.lineTo(i+s/6+t.height,t.height);x.stroke()}
+  for(let i=0;i<t.width*t.height/18;i++){x.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,255,255'},${rnd()*.06})`;x.fillRect(rnd()*t.width,rnd()*t.height,1.2,1.2)}
+  return fabCache[key]=t;
+}
+function draw(target,sc,md,opts={}){
+  if(!R)return;const tx=target.getContext('2d');const M=6;const Wc=Math.round((R.bw+2*M)*sc),Hc=Math.round((R.bh+2*M)*sc);
+  target.width=Wc;target.height=Hc;const ox=(R.bw/2+M)*sc,oy=(R.bh/2+M)*sc;const P2=i=>[ox+R.X[i]*sc,oy+R.Y[i]*sc];
+  const fab=$('fabric').value;const L=(+$('light').value)*Math.PI/180;const lx=Math.cos(L),ly=Math.sin(L);
+  if(md==='orig'){tx.fillStyle='#fff';tx.fillRect(0,0,Wc,Hc);const w=st.work;const t=document.createElement('canvas');t.width=R.W;t.height=R.H;
+    const im=new ImageData(R.W,R.H);for(let i=0;i<R.W*R.H;i++){const l=R.lab[i];if(l<0){im.data[i*4+3]=0;continue}const c=R.colors[l].rgb;im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}
+    t.getContext('2d').putImageData(im,0,0);const s=sc*R.pxmm;tx.drawImage(t,ox-(R.off[0]/R.pxmm)*s,oy-(R.off[1]/R.pxmm)*s,R.W*s,R.H*s);void w;return}
+  if(md==='real'){if(fab!=='none'||opts.forceFabric){const pat=tx.createPattern(fabricPattern(fab==='none'?'#16171b':fab,sc),'repeat');tx.fillStyle=pat;tx.fillRect(0,0,Wc,Hc)}else tx.clearRect(0,0,Wc,Hc)}
+  else{tx.fillStyle=md==='stitch'?'#f7f7f5':'#14161b';tx.fillRect(0,0,Wc,Hc)}
+  const tw=Math.max(1,0.42*sc);const n=R.F.length;
+  if(md==='real'){
+    // sombra general (relieve sobre la tela)
+    const ds=4,sh=document.createElement('canvas');sh.width=Math.ceil(Wc/ds);sh.height=Math.ceil(Hc/ds);const sx=sh.getContext('2d');sx.strokeStyle='#000';sx.lineWidth=tw*2/ds;sx.lineCap='round';sx.beginPath();
+    for(let i=1;i<n;i++){if(R.F[i]!==0||R.O[i]<0||!R.colors[R.objs[R.O[i]].col].on)continue;const a=P2(i-1),b=P2(i);sx.moveTo(a[0]/ds,a[1]/ds);sx.lineTo(b[0]/ds,b[1]/ds)}sx.stroke();
+    const sh2=document.createElement('canvas');sh2.width=Math.ceil(sh.width/2);sh2.height=Math.ceil(sh.height/2);sh2.getContext('2d').drawImage(sh,0,0,sh2.width,sh2.height);
+    tx.save();tx.globalAlpha=fab==='none'?.25:.55;tx.imageSmoothingQuality='high';tx.drawImage(sh2,-lx*sc*.5,-ly*sc*.5,Wc,Hc);tx.restore();
+  }
+  // por objeto, en orden de bordado
+  let i=1;tx.lineCap='round';tx.lineJoin='round';
+  const TYPEC={tat:'#4d86ff',sat:'#ff9a3c',run:'#3ddc84'};
+  while(i<n){
+    const o=R.O[i];if(o<0||R.F[i]!==0){i++;continue}
+    let j=i;while(j<n&&R.O[j]===o)j++;
+    const ob=R.objs[o];const col=R.colors[ob.col];if(!col.on){i=j;continue}const rgb=col.rgb;
+    if(md==='stitch'){tx.strokeStyle=hex(shade(rgb,rgb[0]+rgb[1]+rgb[2]>650?.75:1));tx.lineWidth=Math.max(.6,sc*.08);tx.beginPath();
+      for(let k=i;k<j;k++){if(R.F[k]!==0)continue;const a=P2(k-1),b=P2(k);tx.moveTo(a[0],a[1]);tx.lineTo(b[0],b[1])}tx.stroke();
+      if(sc>=12){tx.fillStyle='#0008';for(let k=i;k<j;k++){if(R.F[k])continue;const a=P2(k);tx.fillRect(a[0]-1,a[1]-1,2,2)}}}
+    else if(md==='types'){tx.lineWidth=Math.max(.8,sc*.12);for(const kk of [1,0]){tx.strokeStyle=kk?'#8b8f98':TYPEC[ob.type];tx.beginPath();
+      for(let k=i;k<j;k++){if(R.F[k]!==0||R.K[k]!==kk)continue;const a=P2(k-1),b=P2(k);tx.moveTo(a[0],a[1]);tx.lineTo(b[0],b[1])}tx.stroke()}}
+    else{
+      // hilo realista: sombra de capa, cuerpo oscuro, cuerpo por ángulo de luz, brillo torcido, agujas
+      for(const KK of [1,0]){
+      const B=6,paths=[];for(let b=0;b<B;b++)paths.push(new Path2D());const pS=new Path2D(),pD=new Path2D();let any=false;
+      for(let k=i;k<j;k++){if(R.F[k]!==0||R.K[k]!==KK)continue;any=true;const a=P2(k-1),b=P2(k);const dx=b[0]-a[0],dy=b[1]-a[1];const len=Math.hypot(dx,dy);if(len<.01)continue;
+        const s=Math.abs((dx*ly-dy*lx)/len);const bi=Math.min(B-1,Math.floor(s*B));
+        pD.moveTo(a[0],a[1]);pD.lineTo(b[0],b[1]);paths[bi].moveTo(a[0]+lx*tw*.1,a[1]+ly*tw*.1);paths[bi].lineTo(b[0]+lx*tw*.1,b[1]+ly*tw*.1);
+        const sx=-lx*tw*.6,sy=-ly*tw*.6;pS.moveTo(a[0]-sx,a[1]-sy);pS.lineTo(b[0]-sx,b[1]-sy)}
+      if(!any)continue;
+      tx.strokeStyle='rgba(0,0,0,.28)';tx.lineWidth=tw*1.5;tx.stroke(pS);
+      const isT=ob.type==='tat';
+      tx.strokeStyle=hex(shade(rgb,isT?.66:.5));tx.lineWidth=tw;tx.stroke(pD);
+      for(let b=0;b<B;b++){const f=.8+.38*(b+.5)/B;tx.strokeStyle=hex(shade(rgb,f));tx.lineWidth=tw*(isT?.78:.62);tx.stroke(paths[b])}
+      tx.save();tx.setLineDash([tw*.7,tw*.45]);for(let b=Math.floor(B/2);b<B;b++){tx.strokeStyle=`rgba(255,255,255,${(isT?.04:.12)+(isT?.12:.3)*(b/B)})`;tx.lineWidth=tw*.22;
+        tx.save();tx.translate(lx*tw*.2,ly*tw*.2);tx.stroke(paths[b]);tx.restore()}tx.restore();
+      if(sc>=6&&!isT&&KK===0){tx.fillStyle='rgba(0,0,0,.18)';for(let k=i;k<j;k++){if(R.F[k]||R.K[k])continue;const a=P2(k);tx.beginPath();tx.arc(a[0],a[1],tw*.3,0,6.3);tx.fill()}}
+      }
+    }
+    i=j}
+  if(md==='stitch'){tx.strokeStyle='rgba(229,72,77,.6)';tx.setLineDash([4,4]);tx.lineWidth=1;tx.beginPath();
+    for(let k=1;k<n;k++){if(R.F[k]===1){const a=P2(k-1),b=P2(k);tx.moveTo(a[0],a[1]);tx.lineTo(b[0],b[1])}}tx.stroke();tx.setLineDash([]);
+    tx.fillStyle='#e5484d';for(let k=0;k<n;k++)if(R.F[k]===2){const a=P2(k);tx.fillRect(a[0]-2.5,a[1]-2.5,5,5)}}
+  if(md==='real'&&(fab!=='none'||opts.forceFabric)){const g=tx.createRadialGradient(Wc*(.5-lx*.25),Hc*(.5-ly*.25),0,Wc/2,Hc/2,Math.max(Wc,Hc)*.75);g.addColorStop(0,'rgba(255,255,255,.07)');g.addColorStop(1,'rgba(0,0,0,.28)');tx.fillStyle=g;tx.fillRect(0,0,Wc,Hc)}
+}
+function viewScale(){const hp=$('hoop');const fit=Math.min((hp.clientWidth-8)/(R.bw+12),(hp.clientHeight-8)/(R.bh+12));return Math.min(fit*zoom,4096/(Math.max(R.bw,R.bh)+12))}
+function renderView(){if(!R)return;const sc=viewScale();const dpr=Math.min(2,window.devicePixelRatio||1);const s2=Math.min(sc*dpr,4096/(Math.max(R.bw,R.bh)+12));draw(cv,s2,mode);cv.style.width=(cv.width*sc/s2)+'px';cv.style.height=(cv.height*sc/s2)+'px';
+  $('legend').innerHTML=mode==='types'?'<span><i class="dot" style="background:#4d86ff"></i>Tatami</span><span><i class="dot" style="background:#ff9a3c"></i>Plumetis</span><span><i class="dot" style="background:#3ddc84"></i>Corrido</span><span><i class="dot" style="background:#8b8f98"></i>Refuerzo</span>':mode==='stitch'?'<span><i class="dot" style="background:#e5484d"></i>Corte</span><span>Línea punteada: salto</span>':''}
+function renderAll(){
+  renderView();
+  const stitches=R.F.reduce((a,f)=>a+(f===0),0),trims=R.F.reduce((a,f)=>a+(f===2),0),changes=R.F.reduce((a,f)=>a+(f===3),0);
+  const used=new Set(R.objs.map(o=>o.col)).size;const min=stitches/700/2;
+  $('stats').innerHTML=[['Puntadas',stitches.toLocaleString('es-MX')],['Hilos',used+' · '+(changes+1)+' cambios'],['Cortes',trims],['Tamaño',(R.bw/10).toFixed(1)+' × '+(R.bh/10).toFixed(1)+' cm'],['Min por pieza',min.toFixed(1)]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
+  let maxSt=0;for(let i=1;i<R.F.length;i++)if(R.F[i]===0){const L=Math.hypot(R.X[i]-R.X[i-1],R.Y[i]-R.Y[i-1]);if(L>maxSt)maxSt=L}
+  const wideSat=R.objs.some(o=>o.type==='sat'&&o.widthMM>7);
+  let cls='ok',msg='VERDE: listo para probar en máquina';
+  if(maxSt>12||changes+1>12){cls='bad';msg='ROJO: '+(changes+1>12?'más cambios que agujas':'puntadas de más de 12 mm')}
+  else if(wideSat||trims>120){cls='warn';msg='AMARILLO: revisar '+(wideSat?'plumetis muy ancho':'demasiados cortes')}
+  $('sem').innerHTML=`<span class="light ${cls}">● ${msg}</span>`;
+  $('swatches').innerHTML=R.colors.map((c,i)=>R.objs.some(o=>o.col===i)?`<label class="swatch ${c.on?'':'off'}"><input type="color" data-i="${i}" value="${hex(c.rgb)}"><span>Hilo ${i+1}</span><input type="checkbox" data-t="${i}" ${c.on?'checked':''} title="Bordar este color"></label>`:'').join('');
+  const TN={tat:'Tatami',sat:'Plumetis',run:'Corrido'};let row=0;const rows=[];
+  R.ordered.forEach(g=>g.forEach(o=>{rows.push(`<tr><td>${++row}</td><td><i class="dot" style="background:${hex(R.colors[o.col].rgb)}"></i>${o.col+1}</td><td>${TN[o.type]}${o.small?' · letra':''}</td><td>${(o.sizeMM/10).toFixed(1)} cm · ${o.widthMM.toFixed(1)} mm</td><td>${o.type==='run'?'2.0 mm':o.dens.toFixed(2)}</td><td>${o.ul}</td><td>${o.n.toLocaleString('es-MX')}</td></tr>`)}));
+  $('objs').querySelector('tbody').innerHTML=rows.join('');
+}
+
+/* ---------- 8. exportar ---------- */
+let DL=null;try{window.claude?.use?.('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function save(blob,name){
+  if(DL){try{await DL.save({filename:name,data:blob});status('Archivo listo: '+name);}catch(e){status(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar aquí ('+(e&&e.code||'error')+').')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function dstEnc(dx,dy,f){let b0=0,b1=0,b2=3;
+  if(dx>40){b2|=4;dx-=81}if(dx<-40){b2|=8;dx+=81}if(dx>13){b1|=4;dx-=27}if(dx<-13){b1|=8;dx+=27}if(dx>4){b0|=4;dx-=9}if(dx<-4){b0|=8;dx+=9}if(dx>1){b1|=1;dx-=3}if(dx<-1){b1|=2;dx+=3}if(dx>0){b0|=1;dx-=1}if(dx<0){b0|=2;dx+=1}
+  if(dy>40){b2|=32;dy-=81}if(dy<-40){b2|=16;dy+=81}if(dy>13){b1|=32;dy-=27}if(dy<-13){b1|=16;dy+=27}if(dy>4){b0|=32;dy-=9}if(dy<-4){b0|=16;dy+=9}if(dy>1){b1|=128;dy-=3}if(dy<-1){b1|=64;dy+=3}if(dy>0){b0|=128;dy-=1}if(dy<0){b0|=64;dy+=1}
+  if(f==='j')b2|=0x80;if(f==='c')b2|=0xC0;return[b0,b1,b2]}
+function buildDST(){
+  const recs=[];let px=0,py=0,mx=0,Mx=0,my=0,My=0,cc=0;
+  const mv=(x,y,f)=>{let tx=Math.round(x*10),ty=Math.round(-y*10);let dx=tx-px,dy=ty-py;
+    const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/121));
+    for(let k=1;k<=n;k++){const nx=px+Math.round(dx*k/n)-(k>1?px+Math.round(dx*(k-1)/n)-px:0);void nx}
+    let sx=px,sy=py;for(let k=1;k<=n;k++){const ax=px+Math.round(dx*k/n),ay=py+Math.round(dy*k/n);recs.push(dstEnc(ax-sx,ay-sy,n>1&&f==='s'?'j':f));sx=ax;sy=ay}
+    px=tx;py=ty;mx=Math.min(mx,px);Mx=Math.max(Mx,px);my=Math.min(my,py);My=Math.max(My,py)};
+  for(let i=0;i<R.F.length;i++){const f=R.F[i];const o=R.O[i];
+    if(f===0){if(!R.colors[R.objs[o].col].on)continue;mv(R.X[i],R.Y[i],'s')}
+    else if(f===1)mv(R.X[i],R.Y[i],'j');
+    else if(f===2){recs.push(dstEnc(2,2,'j'),dstEnc(-4,-4,'j'),dstEnc(2,2,'j'))}
+    else if(f===3){recs.push([0,0,0xC3]);cc++}}
+  recs.push([0,0,0xF3]);
+  const pad=(v,n)=>String(v).padStart(n,' ');
+  let h=`LA:${'BORDALINK'.padEnd(16,' ')}\rST:${pad(recs.length,7)}\rCO:${pad(cc,3)}\r+X:${pad(Mx,5)}\r-X:${pad(-mx,5)}\r+Y:${pad(My,5)}\r-Y:${pad(-my,5)}\rAX:+${pad(0,5)}\rAY:+${pad(0,5)}\rMX:+${pad(0,5)}\rMY:+${pad(0,5)}\rPD:******\r`;
+  const buf=new Uint8Array(512+recs.length*3).fill(0x20);for(let i=0;i<h.length;i++)buf[i]=h.charCodeAt(i);buf[h.length]=0x1A;
+  recs.forEach((r,i)=>buf.set(r,512+i*3));return buf}
+function buildSVG(){
+  const M=3,W=R.bw+2*M,H=R.bh+2*M;let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(1)}mm" height="${H.toFixed(1)}mm" viewBox="${(-R.bw/2-M).toFixed(2)} ${(-R.bh/2-M).toFixed(2)} ${W.toFixed(2)} ${H.toFixed(2)}">\n`;
+  let i=1;const n=R.F.length;
+  while(i<n){const o=R.O[i];if(o<0||R.F[i]!==0){i++;continue}let j=i;while(j<n&&R.O[j]===o)j++;const ob=R.objs[o];
+    let pts=[];const lines=[];for(let k=i-1;k<j;k++){if(R.F[k]===0||k===i-1){pts.push(R.X[k].toFixed(2)+','+R.Y[k].toFixed(2))}else{if(pts.length>1)lines.push(pts.join(' '));pts=[R.X[k].toFixed(2)+','+R.Y[k].toFixed(2)]}}
+    if(pts.length>1)lines.push(pts.join(' '));
+    s+=`<g id="obj${o+1}-${ob.type}" stroke="${hex(R.colors[ob.col].rgb)}" fill="none" stroke-width="0.4" stroke-linejoin="round">${lines.map(l=>`<polyline points="${l}"/>`).join('')}</g>\n`;i=j}
+  return s+'</svg>'}
+function crc32(b){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip1(name,data){ // ZIP sin compresión con un archivo (el visor solo deja bajar .zip, no .dst)
+  const nm=new TextEncoder().encode(name),crc=crc32(data),n=data.length;
+  const lh=new DataView(new ArrayBuffer(30));[[0,0x04034b50,4],[4,20,2],[8,0,2],[14,crc,4],[18,n,4],[22,n,4],[26,nm.length,2]].forEach(([o,v,z])=>z===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  const ch=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[16,crc,4],[20,n,4],[24,n,4],[28,nm.length,2],[42,0,4]].forEach(([o,v,z])=>z===4?ch.setUint32(o,v,true):ch.setUint16(o,v,true));
+  const off=30+nm.length+n,cs=46+nm.length;const en=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[8,1,2],[10,1,2],[12,cs,4],[16,off,4]].forEach(([o,v,z])=>z===4?en.setUint32(o,v,true):en.setUint16(o,v,true));
+  return new Blob([lh,nm,data,ch,nm,en],{type:'application/zip'})}
+$('exDst').onclick=()=>{if(!R)return;const d=buildDST();if(DL)save(zip1('bordalink.dst',d),'bordalink-dst.zip');else save(new Blob([d],{type:'application/octet-stream'}),'bordalink.dst')};
+$('exSvg').onclick=()=>{if(!R)return;save(new Blob([buildSVG()],{type:'image/svg+xml'}),'bordalink-puntadas.svg')};
+$('exPng').onclick=()=>{if(!R)return;const c=document.createElement('canvas');draw(c,Math.min(24,6000/(Math.max(R.bw,R.bh)+12)),'real');c.toBlob(b=>save(b,'bordalink-bordado.png'))};
+$('exClean').onclick=()=>{if(!R)return;const c=document.createElement('canvas');draw(c,Math.min(30,8000/(Math.max(R.bw,R.bh)+12)),'orig');c.toBlob(b=>save(b,'bordalink-mejorado.png'))};
+
+/* ---------- 9. entrada ---------- */
+function loadImg(url){const im=new Image();im.onload=()=>{SRC=im;digitize()};im.src=url}
+$('upBtn').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(f)loadImg(URL.createObjectURL(f))};
+const dr=$('drop');dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');
+dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');const f=e.dataTransfer.files[0];if(f)loadImg(URL.createObjectURL(f))};
+$('run').onclick=()=>digitize();
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;[...$('mode').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderView()};
+$('zoom').onclick=e=>{const b=e.target.closest('button');if(!b)return;zoom=+b.dataset.z;[...$('zoom').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderView()};
+$('fabric').onchange=renderView;$('light').oninput=()=>{clearTimeout(st.lt);st.lt=setTimeout(renderView,60)};
+$('swatches').oninput=e=>{const i=e.target.dataset.i;if(i!=null){R.colors[i].rgb=[1,3,5].map(k=>parseInt(e.target.value.slice(k,k+2),16));clearTimeout(st.ct);st.ct=setTimeout(()=>{renderView();renderAll()},120)}};
+$('swatches').onchange=e=>{const t=e.target.dataset.t;if(t!=null){R.colors[t].on=e.target.checked;renderAll()}};
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(renderView,150)}).observe($('hoop'));
+
+function demo(){ // parche de prueba tipo "Acapulco" (9-10 cm)
+  const c=document.createElement('canvas');c.width=c.height=1000;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,1000,1000);
+  x.fillStyle='#1b2a5c';x.beginPath();x.arc(500,500,480,0,7);x.fill();
+  x.fillStyle='#ffffff';x.beginPath();x.arc(500,500,428,0,7);x.fill();
+  x.save();x.beginPath();x.arc(500,500,428,0,7);x.clip();
+  x.fillStyle='#1b2a5c';x.fillRect(0,690,1000,400);
+  x.strokeStyle='#3aa7e0';x.lineWidth=28;x.lineCap='round';x.beginPath();for(let i=0;i<=1000;i+=10){const y=650+Math.sin(i/60)*18;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke();x.restore();
+  x.fillStyle='#f6b81c';x.beginPath();x.arc(640,330,105,0,7);x.fill();
+  x.strokeStyle='#7a4a22';x.lineWidth=34;x.lineCap='round';x.beginPath();x.moveTo(330,650);x.quadraticCurveTo(300,450,380,280);x.stroke();
+  x.strokeStyle='#1f9d55';x.lineWidth=26;for(const [ex,ey,cx2,cy2] of [[220,250,290,200],[540,250,470,190],[200,360,260,280],[560,370,500,280],[380,120,360,190]]){x.beginPath();x.moveTo(380,280);x.quadraticCurveTo(cx2,cy2,ex,ey);x.stroke()}
+  x.fillStyle='#d62a2a';x.beginPath();x.moveTo(120,720);x.lineTo(880,720);x.lineTo(840,790);x.lineTo(880,860);x.lineTo(120,860);x.lineTo(160,790);x.closePath();x.fill();
+  x.fillStyle='#fff';x.font='900 86px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('ACAPULCO',500,793);
+  return c.toDataURL()}
+$('demo').onclick=e=>{e.preventDefault();loadImg(demo())};
+const CLI=new URLSearchParams(location.search).get('modo')==='cliente';
+if(CLI){document.body.classList.add('cli');document.querySelector('.sub').textContent='Así se vería tu diseño bordado en máquina industrial. Cambia la tela y la luz para verlo mejor.';$('wm').innerHTML=Array(16).fill('<span>BORDALINK · VISTA PREVIA</span>').join('');$('cliBack').onclick=e=>{if(history.length>1){e.preventDefault();history.back()}}}
+let fromApp=null;try{fromApp=sessionStorage.getItem('bl-bordado-img')}catch(e){}
+loadImg(fromApp||demo());
+}
+</script>
+
+</body></html>
