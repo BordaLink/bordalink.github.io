@@ -153,7 +153,7 @@ let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on
 function norm(j){j=j||{};j.tareas=j.tareas||[];j.notas=j.notas||[];j.hist=j.hist||[];j.vistos=j.vistos||{};j.seq=j.seq||1;return j}
 let J=norm((()=>{try{return JSON.parse(LS.get('bl-jarvis'))}catch(e){return null}})());
 const nid=p=>p+(J.seq++)+Math.random().toString(36).slice(2,4);
-function guardar(){J._ts=Date.now();LS.set('bl-jarvis',JSON.stringify(J));sbPushJ();pintar()}
+function guardar(){J._ts=Date.now();J.nombreAsistente=AIN();J.briefH=+(LS.get('jv-brief-h')||8);J.briefOff=off('jv-brief');LS.set('bl-jarvis',JSON.stringify(J));sbPushJ();pintar()}
 
 /* ---------- fechas ---------- */
 const p2=n=>String(n).padStart(2,'0');
@@ -268,6 +268,7 @@ function negocio(){const L=[],N=NEG;
     if((N.maq||[]).length)L.push('Máquinas: '+N.maq.map((m,i)=>(i+1)+') '+(m.nombre||m.tipo||'máquina')+(m.heads?', '+m.heads+' cabezas':'')).join('; '));
     if((N.emp||[]).length)L.push('Empleados: '+N.emp.map(e=>e.nombre+(e.rol?' ('+e.rol+')':'')).join('; '));
     const co=N.clientOrders||[];if(co.length)L.push('Últimos pedidos de clientes: '+co.slice(-12).map(o=>(o.folio||'')+' '+(o.cli||'')+' x'+(o.q||'?')+' por $'+Math.round(o.tot||0)).join('; '));
+    const mt=(N.opMsgs||[]).filter(m=>m&&m.m);if(mt.length)L.push('Mensajes y material que pidieron los operadores: '+mt.slice(0,8).map(m=>(m.who||'operador')+': '+m.m+' ('+bonita(iso(new Date(m.t)))+')').join('; '));
     const pr=(N.prod||[]).filter(p=>p.activo!==false).slice(0,12);if(pr.length)L.push('Catálogo: '+pr.map(p=>p.n+' $'+(p.precio||'?')).join('; '))}
   else L.push('Sin datos del taller (no está conectado a la nube).');
   if(COLA.length)L.push('Cola de producción: '+COLA.slice(0,15).map(c=>'máquina '+c.maquina+': '+(c.folio||'')+' '+(c.cliente||'')+', '+(c.piezas||'?')+' piezas, '+c.estado).join('; '));
@@ -330,8 +331,33 @@ function resumen(){const ah=new Date(),p=J.tareas.filter(t=>!t.hecha),dia=f=>new
   else{if(hoyT.length)s+='Hoy tienes '+(hoyT.length===1?'un pendiente: ':hoyT.length+' pendientes: ')+hoyT.slice(0,4).map(t=>minus(t.texto)+' a las '+hora(t.fecha)).join('; ')+'. ';
     if(atr.length)s+='Se te quedaron '+(atr.length===1?'uno':atr.length)+' de días pasados, como '+minus(atr[0].texto)+'. ';
     if(sin.length)s+='Y '+(sin.length===1?'uno':sin.length)+' sin hora. '}
-  const cola=COLA.filter(c=>c.estado!=='terminado').length;if(cola)s+='En la cola de producción hay '+(cola===1?'un trabajo.':cola+' trabajos.');
-  anunciar(s.trim())}
+  const cola=COLA.filter(c=>c.estado!=='terminado').length;if(cola)s+='En la cola de producción hay '+(cola===1?'un trabajo. ':cola+' trabajos. ');
+  const mat=materialPedido();if(mat.length)s+='Te pidieron material: '+mat.slice(0,3).map(m=>(m.who?m.who+', ':'')+String(m.m||'').replace(/^Pidió material:\s*/i,'')).join('; ')+'.';
+  anunciar(s.replace(/\.\./g,'.').trim())}
+
+/* ---------- avisos con el celular bloqueado (Web Push) ---------- */
+const VAPID='BFAYV5Uh-vgAyixUg_U0g2S90QTNWkWqC2aGOR-kvVyaMVtdoCtYf2nXp39fEcLYwicue8AgEsY8nYfjwFigHeg';
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function activarPush(btn){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){toast('Este navegador no deja mandar avisos. En iPhone primero instálalo en la pantalla de inicio.');return}
+  if(!ses()){toast('Primero conecta tu cuenta BordaLink');login();return}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast('Sin permiso de notificaciones. Actívalo en los ajustes del navegador.');return}
+  btn.textContent='Activando…';
+  try{const r=await navigator.serviceWorker.register('../sw.js',{scope:'../'});await navigator.serviceWorker.ready;
+    let sub=await r.pushManager.getSubscription();if(!sub)sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const s=await token();if(!s)throw new Error('sin sesión');
+    await rest('push_subs?on_conflict=endpoint',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({endpoint:sub.endpoint,owner:s.uid,sub:sub.toJSON(),tz_min:new Date().getTimezoneOffset(),aparato:navigator.userAgent.slice(0,120)})});
+    LS.set('jv-push','1');guardar();sbPushJ(true);
+    const pr=await fetch(SB_URL+'/functions/v1/avisos',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json'},body:JSON.stringify({prueba:true,nombre:AIN()})}).then(x=>x.json()).catch(()=>({}));
+    btn.textContent='🔔 Avisos con el celular bloqueado: activos · probar';
+    toast(pr.enviados?'Listo. Te mandé un aviso de prueba':'Avisos activados')}
+  catch(x){btn.textContent='🔔 Avisarme aunque el celular esté bloqueado';toast('No se pudo activar: '+x.message)}}
+
+/* ---------- lo pendiente al abrir ---------- */
+function materialPedido(){const ms=(NEG&&NEG.opMsgs)||[],ah=Date.now();return ms.filter(m=>m&&/material/i.test(m.m||'')&&ah-m.t<24*3600000)}
+function alAbrir(){if($('#ini'))return;const ult=+(LS.get('jv-abrir')||0);if(Date.now()-ult<3*3600000)return;
+  const p=J.tareas.filter(t=>!t.hecha),mat=materialPedido(),cola=COLA.filter(c=>c.estado!=='terminado').length;
+  if(!p.length&&!mat.length&&!cola)return;LS.set('jv-abrir',String(Date.now()));resumen()}
 
 /* ---------- pantalla ---------- */
 function pintar(){pintaLog();pintaPend();pintaMem()}
@@ -359,11 +385,11 @@ function ajustes(){const k=LS.get('bl-jv-key')||'',s=ses(),vs=speechSynthesis.ge
   +'<div class="rw">Seguir la plática sin decir "'+AIN()+'"<input type="checkbox" id="a-conv" '+(off('jv-conv')?'':'checked')+'></div>'
   +'<div class="rw">Avisarme pedidos nuevos y máquinas paradas<input type="checkbox" id="a-av" '+(off('jv-avisos')?'':'checked')+'></div>'
   +'<div class="rw">Resumen del día a las <select id="a-bh" style="width:auto;background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:6px">'+[6,7,8,9,10].map(h=>'<option '+((+(LS.get('jv-brief-h')||8))===h?'selected':'')+'>'+h+'</option>').join('')+'</select><input type="checkbox" id="a-brief" '+(off('jv-brief')?'':'checked')+'></div>'
-  +'<button class="btg" id="a-notif">🔔 Permitir notificaciones</button>'
+  +'<button class="btg" id="a-notif">'+(LS.get('jv-push')?'🔔 Avisos con el celular bloqueado: activos · probar':'🔔 Avisarme aunque el celular esté bloqueado')+'</button>'
   +'<div class="rw">Nube<span style="font-size:12px;color:#a99cf0">'+(s?esc(s.email||'conectada'):'sin conectar')+'</span></div>'
   +(s?'<button class="btg" id="a-salir">Cerrar sesión de la nube</button>':'<button class="btg" id="a-login">Conectar con mi cuenta BordaLink</button>')
   +'<button class="btm" id="a-ok">Guardar</button>'
-  +'<div class="nota">💡 Para que te avise a tiempo, deja '+AIN()+' abierto. Con "Escuchar '+AIN()+'" activo la pantalla se queda prendida; conéctalo al cargador. Si el teléfono se bloquea, Android puede retrasar los avisos.</div>')}
+  +'<div class="nota">💡 Con "Avisarme aunque el celular esté bloqueado" te llegan notificaciones de tus pendientes, del material que pidan los operadores y el resumen de la mañana, aunque '+AIN()+' esté cerrado. Necesita la nube conectada. Para que te escuche, '+AIN()+' sí tiene que estar abierto en pantalla.</div>')}
 function login(){hoja('<h2>☁️ Conecta tu cuenta</h2><p class="s">La misma de BordaLink. Así '+AIN()+' conoce tus pedidos y máquinas, y tus pendientes se ven en todos tus aparatos.</p>'
   +'<div class="f"><label>Correo</label><input id="l-mail" type="email" autocomplete="username"></div><div class="f"><label>Contraseña</label><input id="l-pw" type="password" autocomplete="current-password"></div>'
   +'<button class="btm" id="l-ok">Entrar</button><button class="btg" id="l-no">Usar sin nube por ahora</button>')}
@@ -374,7 +400,7 @@ function angelInfo(){hoja('<h2>👼 Ángel de la guarda</h2><p class="s">'+AIN()
 /* ---------- eventos ---------- */
 $('#b-ini').onclick=async()=>{aCtx();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}$('#ini').remove();
   siguePaso();
-  pintaTg();recAjustar();jalar(true).then(()=>{if(!J.hist.length&&LS.get('bl-jv-key')&&LS.get('jv-ai')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+AIN()+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}revisar()})};
+  pintaTg();recAjustar();jalar(true).then(()=>{if(!J.hist.length&&LS.get('bl-jv-key')&&LS.get('jv-ai')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+AIN()+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}revisar();alAbrir()})};
 $('#orb').onclick=()=>{aCtx();if(hablando){parar();try{src&&src.stop()}catch(e){}return}if(enCharla()){charlaHasta=0;recAjustar();estado();return}charla(9)};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='charla')pintaLog()});
 $('#t-fondo').onchange=e=>{aCtx();LS.set('jv-fondo',e.target.checked?'1':'0');if(!e.target.checked)LS.set('jv-angel','0');pintaTg();recAjustar();estado()};
@@ -392,7 +418,7 @@ $('#sheet').onclick=async e=>{const id=e.target.id;
   if(e.target===$('#sheet')||e.target.hasAttribute('data-x')){cerrar();return}
   if(id==='a-probar'){const k=$('#a-key').value.trim();if(k.length>=20)LS.set('bl-jv-key',k);LS.del('jv-tts-out');aCtx();decir('Hola, soy '+AIN()+'. Así sueno.')}
   if(id==='a-ok'){const k=$('#a-key').value.trim();if(k&&k.length<20){toast('Esa clave se ve incompleta');return}if(k)LS.set('bl-jv-key',k);LS.set('jv-brief-h',$('#a-bh').value);cerrar();toast('Guardado')}
-  if(id==='a-notif'){if(!('Notification' in window)){toast('Este navegador no da notificaciones');return}const p=await Notification.requestPermission();toast(p==='granted'?'Listo, te avisaré con notificaciones':'No se dieron permisos')}
+  if(id==='a-notif'){e.target.disabled=true;try{await activarPush(e.target)}finally{e.target.disabled=false}}
   if(id==='a-salir'){setSes(null);NEG=null;COLA=[];MAQ=[];nube('Sin nube');cerrar()}
   if(id==='a-login')login();
   if(e.target.dataset.sug){$('#n-ai').value=e.target.dataset.sug}
@@ -406,7 +432,7 @@ $('#sheet').onchange=e=>{const id=e.target.id,v=e.target.value,c=e.target.checke
   if(id==='a-modo'){LS.set('bl-jv-modo',v);$('#a-gv').style.display=v==='real'?'':'none';$('#a-dv').style.display=v==='dev'?'':'none'}
   if(id==='a-gvoz')LS.set('bl-jv-gvoz',v);if(id==='a-dvoz')LS.set('bl-jv-dvoz',v);
   if(id==='a-conv')LS.set('jv-conv',c?'1':'0');if(id==='a-av')LS.set('jv-avisos',c?'1':'0');if(id==='a-brief')LS.set('jv-brief',c?'1':'0')};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){despierto();jalar();recAjustar()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){despierto();jalar().then(alAbrir);recAjustar()}});
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 setInterval(revisar,15000);setInterval(()=>{if(ses())jalar()},30000);
