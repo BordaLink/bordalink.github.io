@@ -145,7 +145,7 @@ const sinAc=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function wakeRe(){const n=sinAc(AIN().toLowerCase().trim()),alt=[n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')];if(n==='jarvis')alt.push('yarvis','yarbis','jarvi','jarbis','harvis');return new RegExp('\\b('+alt.join('|')+')\\b[\\s,.:!¿?]*(.*)$','i')}
 function pintaNombre(){document.querySelectorAll('.ain').forEach(e=>e.textContent=AIN());document.title=AIN()+' · BordaLink';$('#in').placeholder='Escríbele a '+AIN()+'…';$('#m-txt').placeholder='Algo que '+AIN()+' deba recordar…'}
 function nombrar(){hoja('<h2>Ponle nombre a tu asistente</h2><p class="s">Con ese nombre lo llamas: "…, recuérdame a las 6 mandar el pedido". Elige uno corto y fácil de decir. Solo lo ves tú.</p><div class="f"><input id="n-ai" maxlength="20" value="'+esc(LS.get('jv-ai')||'')+'" placeholder="Ej. Link, Max, Lía"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+['Link','Max','Lía','Borda','Nova'].map(s=>'<button class="btg" style="width:auto;margin:0;padding:8px 14px" data-sug="'+s+'">'+s+'</button>').join('')+'</div><button class="btm" id="n-ok">Listo</button>')}
-function siguePaso(){if(!LS.get('jv-ai'))nombrar();else if(!ses()&&!on('jv-sin-nube'))login();else if(!LS.get('bl-jv-key'))ajustes()}
+function siguePaso(){if(!LS.get('jv-ai'))nombrar();else if(!ses()&&!on('jv-sin-nube'))login();}
 const on=k=>LS.get(k)==='1', off=k=>LS.get(k)==='0';
 let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3500)}
 
@@ -171,6 +171,17 @@ function ses(){try{return JSON.parse(LS.get('bl-sb'))}catch(e){return null}}
 function setSes(s){s?LS.set('bl-sb',JSON.stringify(s)):LS.del('bl-sb')}
 async function auth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error_description||d.msg||d.message||('Error '+r.status));return d}
 function guardaSes(d){const s={at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000-60000,uid:d.user&&d.user.id,email:d.user&&d.user.email};setSes(s);return s}
+const iaNube=()=>LS.get('jv-ia-nube')==='1';
+const tieneIA=()=>!!LS.get('bl-jv-key')||(!!ses()&&iaNube());
+async function gpost(m,cuerpo){const key=LS.get('bl-jv-key');
+  if(key)return fetch(GURL+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(cuerpo)});
+  const s=await token();if(!s)return new Response('{}',{status:401});
+  return fetch(SB_URL+'/functions/v1/link-ia',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json'},body:JSON.stringify({modelo:m,cuerpo})})}
+async function syncIA(){const s=await token();if(!s)return;
+  const ia=b=>fetch(SB_URL+'/functions/v1/link-ia',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({}));
+  let e=await ia({estado:true});const k=LS.get('bl-jv-key');
+  if(!e.tiene&&e.puede_guardar&&k){const g=await ia({guardar_clave:k});if(g.ok)e.tiene=true}
+  if(e.tiene){LS.set('jv-ia-nube','1');if(k&&e.puede_guardar)LS.del('bl-jv-key')}else LS.del('jv-ia-nube');return !!e.tiene}
 async function token(){let s=ses();if(!s)return null;if(Date.now()>s.exp){try{s=guardaSes(await auth('token?grant_type=refresh_token',{refresh_token:s.rt}))}catch(e){setSes(null);nube('Sesión vencida','err');return null}}return s}
 async function rest(path,opt){const s=await token();if(!s)throw new Error('sin sesión');opt=opt||{};
   const r=await fetch(SB_URL+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json'},opt.headers||{})}));
@@ -211,7 +222,7 @@ const modoVoz=()=>LS.get('bl-jv-modo')||'real';
 function vozDev(){const vs=speechSynthesis.getVoices(),el=LS.get('bl-jv-dvoz');return(el&&vs.find(v=>v.voiceURI===el))||vs.find(v=>/es-MX/i.test(v.lang)&&/natural|neural|online|google/i.test(v.name))||vs.find(v=>/es-MX/i.test(v.lang))||vs.find(v=>/es-US/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))}
 async function ttsGemini(txt){const key=LS.get('bl-jv-key'),voz=LS.get('bl-jv-gvoz')||'Charon';
   for(const m of [...new Set([LS.get('bl-jv-ttsm')].filter(Boolean).concat(TTS))]){
-    const r=await fetch(GURL+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:'Lee en español de México, con voz natural, cálida y segura de asistente personal: '+txt}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voz}}}}})});
+    const r=await gpost(m,({contents:[{parts:[{text:'Lee en español de México, con voz natural, cálida y segura de asistente personal: '+txt}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voz}}}}}));
     if(r.status===404||r.status===400)continue;if(!r.ok)throw r.status;
     const d=await r.json(),pa=(((d.candidates||[])[0]||{}).content||{}).parts||[],a=pa.find(x=>x.inlineData);if(!a)throw 0;
     LS.set('bl-jv-ttsm',m);const rate=+((a.inlineData.mimeType||'').match(/rate=(\d+)/)||[])[1]||24000,bin=atob(a.inlineData.data),n=bin.length>>1,f=new Float32Array(n);
@@ -219,7 +230,7 @@ async function ttsGemini(txt){const key=LS.get('bl-jv-key'),voz=LS.get('bl-jv-gv
     const ab=aCtx().createBuffer(1,n,rate);ab.copyToChannel(f,0);return ab}
   throw 404}
 async function hablarYa(txt){orb('habla');estado('Hablando…');
-  if(modoVoz()==='real'&&LS.get('bl-jv-key')&&LS.get('jv-tts-out')!==new Date().toDateString()){
+  if(modoVoz()==='real'&&tieneIA()&&LS.get('jv-tts-out')!==new Date().toDateString()){
     try{const ab=await ttsGemini(txt);await new Promise(res=>{src=aCtx().createBufferSource();src.buffer=ab;src.connect(actx.destination);src.onended=res;src.start()});src=null;return}
     catch(e){if(e===429){LS.set('jv-tts-out',new Date().toDateString());toast('Se acabó la voz realista gratis por hoy. Uso la voz del teléfono.')}}}
   await new Promise(res=>{let ok=false;const fin=()=>{if(!ok){ok=true;res()}};try{const u=new SpeechSynthesisUtterance(txt),v=vozDev();if(v)u.voice=v;u.lang=v?v.lang:'es-MX';u.rate=1.05;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);setTimeout(fin,3000+txt.length*110)}catch(e){fin()}})}
@@ -255,9 +266,9 @@ function estado(t){$('#st').textContent=t||(enCharla()&&recOn?'Te escucho…':on
 /* ---------- cerebro (Gemini) ---------- */
 async function gemini(sys,contents,schema){const key=LS.get('bl-jv-key');
   for(const m of [...new Set([LS.get('jv-model')].filter(Boolean).concat(MODELOS))]){
-    const r=await fetch(GURL+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:.6}})});
+    const r=await gpost(m,({system_instruction:{parts:[{text:sys}]},contents,generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:.6}}));
     if(r.status===404)continue;
-    if(!r.ok){const e=new Error();e.dime=r.status===400||r.status===403?'Mi clave de Gemini no funciona. Revísala en ajustes.':r.status===429?'Llegué al límite gratis de Gemini por ahora. Intenta en un rato.':'Gemini no respondió, error '+r.status+'.';throw e}
+    if(!r.ok){const e=new Error();e.dime=r.status===400||r.status===403?'La IA no respondió. Revisa que la nube esté conectada.':r.status===429?'Llegué al límite gratis de Gemini por ahora. Intenta en un rato.':'Gemini no respondió, error '+r.status+'.';throw e}
     LS.set('jv-model',m);const d=await r.json();const tx=(((d.candidates||[])[0]||{}).content||{}).parts||[];const s=tx.filter(p=>!p.thought).map(p=>p.text||'').join('');
     try{return JSON.parse(s)}catch(e){return{decir:s.replace(/[{}"\[\]]/g,' ').slice(0,400)}}}
   const e=new Error();e.dime='No encontré el modelo de Gemini.';throw e}
@@ -293,7 +304,7 @@ function ejecutar(a){(a||[]).forEach(x=>{try{
   else if(x.tipo==='mover'){const t=J.tareas.find(t=>t.id===x.id);if(t){t.fecha=validaF(x.fecha);t.av={}}}
   else if(x.tipo==='nota'&&x.texto)J.notas.push({id:nid('n'),texto:x.texto.trim(),creada:Date.now()});
   else if(x.tipo==='olvidar')J.notas=J.notas.filter(n=>n.id!==x.id)}catch(e){}})}
-async function preguntar(txt){if(!LS.get('bl-jv-key')){ajustes();toast('Primero pega tu clave de Gemini');return}
+async function preguntar(txt){if(!tieneIA()){if(!ses()){login();toast('Conecta tu cuenta BordaLink para que pueda pensar');return}if(!(await syncIA())){toast('Todavía no está lista la IA en la nube');return}}
   J.hist.push({r:'u',t:txt,ts:Date.now()});pintar();pensando=true;recAjustar();estado('Pensando…');
   const cont=J.hist.filter(h=>h.r!=='a').slice(-16).map(h=>({role:h.r==='u'?'user':'model',parts:[{text:h.t}]}));
   let out;try{out=await gemini(sistema(),cont,ESQ)}catch(e){out={decir:e.dime||'No me pude conectar. Revisa el internet.'}}
@@ -306,7 +317,7 @@ async function preguntar(txt){if(!LS.get('bl-jv-key')){ajustes();toast('Primero 
 /* ---------- ángel de la guarda ---------- */
 let buf=[],bufT=0;
 function escuchado(t){buf.push(t);if(!bufT)bufT=Date.now();if(buf.join(' ').length>800)procesar()}
-async function procesar(){const txt=buf.join(' ');buf=[];bufT=0;if(txt.split(/\s+/).length<6||!LS.get('bl-jv-key'))return;
+async function procesar(){const txt=buf.join(' ');buf=[];bufT=0;if(txt.split(/\s+/).length<6||!tieneIA())return;
   const sys='Analizas lo que escuchó el teléfono de '+(dueno()||'el dueño')+' en su taller de bordado. AHORA: '+iso()+', hora de la Ciudad de México. Detecta SOLO compromisos concretos que el dueño tiene que hacer (enviar, entregar, llamar, pagar, comprar, recoger, cotizar, mandar mensaje), con o sin hora. Ignora plática general, chismes, groserías y lo que hagan otras personas si no le toca al dueño. No repitas estos que ya existen: '+(J.tareas.filter(t=>!t.hecha).map(t=>t.texto).join('; ')||'ninguno')+'. Si no hay nada, lista vacía. texto: verbo en infinitivo + qué, corto. fecha: AAAA-MM-DDTHH:MM o vacía.';
   const esq={type:'OBJECT',properties:{pendientes:{type:'ARRAY',items:{type:'OBJECT',properties:{texto:{type:'STRING'},fecha:{type:'STRING'}},required:['texto']}}},required:['pendientes']};
   try{const o=await gemini(sys,[{role:'user',parts:[{text:'Lo que se escuchó: '+txt}]}],esq);const ps=(o.pendientes||[]).filter(p=>p.texto);
@@ -375,9 +386,8 @@ let wl=null;async function despierto(){try{if(on('jv-fondo')&&'wakeLock' in navi
 /* ---------- hojas: ajustes, login, ángel ---------- */
 function hoja(h){$('#card').innerHTML=h;$('#sheet').classList.add('on')}
 function cerrar(){$('#sheet').classList.remove('on')}
-function ajustes(){const k=LS.get('bl-jv-key')||'',s=ses(),vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));
-  hoja('<h2>⚙️ Ajustes de '+AIN()+'</h2><p class="s">'+AIN()+' piensa con Gemini de Google. La clave y tus datos se guardan solo en tus aparatos y en tu nube.</p>'
-  +'<div class="f"><label>Clave de Gemini (Google AI Studio)</label><input id="a-key" type="password" value="'+esc(k)+'" placeholder="Pega tu clave"></div>'
+function ajustes(){const s=ses(),vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));
+  hoja('<h2>⚙️ Ajustes de '+AIN()+'</h2><p class="s">'+AIN()+' piensa con Gemini de Google. Funciona solo con tu cuenta BordaLink: no tienes que configurar nada.</p>'
   +'<div class="f"><label>Voz</label><select id="a-modo"><option value="real" '+(modoVoz()==='real'?'selected':'')+'>Realista (Gemini, suena humana)</option><option value="dev" '+(modoVoz()==='dev'?'selected':'')+'>Del teléfono (gratis, sin límite)</option></select></div>'
   +'<div class="f" id="a-gv" style="'+(modoVoz()==='real'?'':'display:none')+'"><label>Voz realista</label><select id="a-gvoz">'+VOCES.map(v=>'<option value="'+v[0]+'" '+((LS.get('bl-jv-gvoz')||'Charon')===v[0]?'selected':'')+'>'+v[1]+'</option>').join('')+'</select></div>'
   +'<div class="f" id="a-dv" style="'+(modoVoz()==='dev'?'':'display:none')+'"><label>Voz del teléfono</label><select id="a-dvoz"><option value="">Automática</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'" '+(LS.get('bl-jv-dvoz')===v.voiceURI?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>'
@@ -390,7 +400,7 @@ function ajustes(){const k=LS.get('bl-jv-key')||'',s=ses(),vs=speechSynthesis.ge
   +(s?'<button class="btg" id="a-salir">Cerrar sesión de la nube</button>':'<button class="btg" id="a-login">Conectar con mi cuenta BordaLink</button>')
   +'<button class="btm" id="a-ok">Guardar</button>'
   +'<div class="nota">💡 Con "Avisarme aunque el celular esté bloqueado" te llegan notificaciones de tus pendientes, del material que pidan los operadores y el resumen de la mañana, aunque '+AIN()+' esté cerrado. Necesita la nube conectada. Para que te escuche, '+AIN()+' sí tiene que estar abierto en pantalla.</div>')}
-function login(){hoja('<h2>☁️ Conecta tu cuenta</h2><p class="s">La misma de BordaLink. Así '+AIN()+' conoce tus pedidos y máquinas, y tus pendientes se ven en todos tus aparatos.</p>'
+function login(){hoja('<h2>☁️ Conecta tu cuenta</h2><p class="s">Entra con el correo y la contraseña de tu cuenta BordaLink (la misma en tu celular y en los aparatos del taller). Así '+AIN()+' piensa con la IA, conoce tus pedidos y máquinas, y tus pendientes se ven en todos tus aparatos.</p>'
   +'<div class="f"><label>Correo</label><input id="l-mail" type="email" autocomplete="username"></div><div class="f"><label>Contraseña</label><input id="l-pw" type="password" autocomplete="current-password"></div>'
   +'<button class="btm" id="l-ok">Entrar</button><button class="btg" id="l-no">Usar sin nube por ahora</button>')}
 function angelInfo(){hoja('<h2>👼 Ángel de la guarda</h2><p class="s">'+AIN()+' escucha lo que se platica cerca del teléfono y, si oye algo que tú tienes que hacer ("mándame la cotización a las 6"), te lo anota y te lo recuerda.</p>'
@@ -399,8 +409,8 @@ function angelInfo(){hoja('<h2>👼 Ángel de la guarda</h2><p class="s">'+AIN()
 
 /* ---------- eventos ---------- */
 $('#b-ini').onclick=async()=>{aCtx();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}$('#ini').remove();
-  siguePaso();
-  pintaTg();recAjustar();jalar(true).then(()=>{if(!J.hist.length&&LS.get('bl-jv-key')&&LS.get('jv-ai')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+AIN()+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}revisar();alAbrir()})};
+  siguePaso();syncIA();
+  pintaTg();recAjustar();jalar(true).then(()=>{if(!J.hist.length&&tieneIA()&&LS.get('jv-ai')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+AIN()+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}revisar();alAbrir()})};
 $('#orb').onclick=()=>{aCtx();if(hablando){parar();try{src&&src.stop()}catch(e){}return}if(enCharla()){charlaHasta=0;recAjustar();estado();return}charla(9)};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='charla')pintaLog()});
 $('#t-fondo').onchange=e=>{aCtx();LS.set('jv-fondo',e.target.checked?'1':'0');if(!e.target.checked)LS.set('jv-angel','0');pintaTg();recAjustar();estado()};
@@ -416,17 +426,17 @@ $('#mlist').onclick=e=>{const it=e.target.closest('.it');if(it&&e.target.closest
 $('#b-aj').onclick=ajustes;
 $('#sheet').onclick=async e=>{const id=e.target.id;
   if(e.target===$('#sheet')||e.target.hasAttribute('data-x')){cerrar();return}
-  if(id==='a-probar'){const k=$('#a-key').value.trim();if(k.length>=20)LS.set('bl-jv-key',k);LS.del('jv-tts-out');aCtx();decir('Hola, soy '+AIN()+'. Así sueno.')}
-  if(id==='a-ok'){const k=$('#a-key').value.trim();if(k&&k.length<20){toast('Esa clave se ve incompleta');return}if(k)LS.set('bl-jv-key',k);LS.set('jv-brief-h',$('#a-bh').value);cerrar();toast('Guardado')}
+  if(id==='a-probar'){LS.del('jv-tts-out');aCtx();decir('Hola, soy '+AIN()+'. Así sueno.')}
+  if(id==='a-ok'){LS.set('jv-brief-h',$('#a-bh').value);cerrar();toast('Guardado')}
   if(id==='a-notif'){e.target.disabled=true;try{await activarPush(e.target)}finally{e.target.disabled=false}}
   if(id==='a-salir'){setSes(null);NEG=null;COLA=[];MAQ=[];nube('Sin nube');cerrar()}
   if(id==='a-login')login();
   if(e.target.dataset.sug){$('#n-ai').value=e.target.dataset.sug}
   if(id==='a-nom')nombrar();
-  if(id==='n-ok'){const v=$('#n-ai').value.trim();if(v.length<2){toast('Escribe un nombre de al menos 2 letras');return}LS.set('jv-ai',v);pintaNombre();cerrar();toast('Listo, ahora me llamo '+v);if(!J.hist.length&&LS.get('bl-jv-key')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+v+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}siguePaso()}
+  if(id==='n-ok'){const v=$('#n-ai').value.trim();if(v.length<2){toast('Escribe un nombre de al menos 2 letras');return}LS.set('jv-ai',v);pintaNombre();cerrar();toast('Listo, ahora me llamo '+v);if(!J.hist.length&&tieneIA()){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+v+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}siguePaso()}
   if(id==='l-no'){LS.set('jv-sin-nube','1');cerrar();siguePaso()}
   if(id==='l-ok'){const m=$('#l-mail').value.trim(),p=$('#l-pw').value;if(!m||!p){toast('Pon correo y contraseña');return}
-    e.target.textContent='Entrando…';try{guardaSes(await auth('token?grant_type=password',{email:m,password:p}));cerrar();toast('Conectado a tu nube');tablaJ=true;await jalar(true);siguePaso()}catch(x){e.target.textContent='Entrar';toast('No se pudo entrar: '+x.message)}}
+    e.target.textContent='Entrando…';try{guardaSes(await auth('token?grant_type=password',{email:m,password:p}));cerrar();toast('Conectado a tu nube');tablaJ=true;await syncIA();await jalar(true);siguePaso()}catch(x){e.target.textContent='Entrar';toast('No se pudo entrar: '+x.message)}}
   if(id==='g-ok'){LS.set('jv-angel','1');LS.set('jv-fondo','1');cerrar();pintaTg();recAjustar();estado();toast('👼 Ángel de la guarda activo')}};
 $('#sheet').onchange=e=>{const id=e.target.id,v=e.target.value,c=e.target.checked;
   if(id==='a-modo'){LS.set('bl-jv-modo',v);$('#a-gv').style.display=v==='real'?'':'none';$('#a-dv').style.display=v==='dev'?'':'none'}
