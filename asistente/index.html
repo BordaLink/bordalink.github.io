@@ -56,6 +56,7 @@ main{flex:1;overflow:auto;padding:10px 16px}
 .m.j{background:#ffffff12;border-bottom-left-radius:4px}
 .m.a{background:#0ea5e922;border:1px solid #38bdf855;border-bottom-left-radius:4px}
 .m small{display:block;font-size:10px;opacity:.55;margin-top:3px}
+.area{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd;margin-bottom:4px}
 .mh{font-weight:800;font-size:15px;margin:14px 2px 8px;display:flex;align-items:center;gap:8px}
 .mh button{margin-left:auto;background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700}
 .mt{color:#c4b5fd;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:12px 2px 6px}
@@ -280,7 +281,8 @@ async function gemini(sys,contents,schema){const key=LS.get('bl-jv-key');
     LS.set('jv-model',m);const d=await r.json();const tx=(((d.candidates||[])[0]||{}).content||{}).parts||[];const s=tx.filter(p=>!p.thought).map(p=>p.text||'').join('');
     try{return JSON.parse(s)}catch(e){return{decir:s.replace(/[{}"\[\]]/g,' ').slice(0,400)}}}
   const e=new Error();e.dime='No encontré el modelo de Gemini.';throw e}
-const ESQ={type:'OBJECT',properties:{decir:{type:'STRING'},acciones:{type:'ARRAY',items:{type:'OBJECT',properties:{tipo:{type:'STRING',enum:['pendiente','hecho','borrar','mover','nota','olvidar','manual']},tema:{type:'STRING'},texto:{type:'STRING'},fecha:{type:'STRING'},id:{type:'STRING'}},required:['tipo']}}},required:['decir']};
+const AREAS={tecnico:'🔧 Técnico',ventas:'💰 Ventas',marketing:'📣 Marketing',agenda:'📋 Agenda'};
+const ESQ={type:'OBJECT',properties:{decir:{type:'STRING'},area:{type:'STRING',enum:['general','tecnico','ventas','marketing','agenda']},acciones:{type:'ARRAY',items:{type:'OBJECT',properties:{tipo:{type:'STRING',enum:['pendiente','hecho','borrar','mover','nota','olvidar','manual']},tema:{type:'STRING'},texto:{type:'STRING'},fecha:{type:'STRING'},id:{type:'STRING'}},required:['tipo']}}},required:['decir']};
 const dueno=()=>((NEG&&NEG.cuenta&&NEG.cuenta.nombre)||LS.get('jv-nombre')||'').split(' ')[0];
 function negocio(){const L=[],N=NEG;
   if(N){if(N.datos)L.push('Taller: '+(N.datos.nombre||'')+(N.datos.dir?'. Dirección: '+N.datos.dir:'')+(N.datos.tel?'. WhatsApp: '+N.datos.tel:''));
@@ -304,6 +306,7 @@ function sistema(){const n=dueno();
   +'- Cuando diga que ya hizo algo: {"tipo":"hecho","id":...}. Quitar: "borrar". Cambiar hora: "mover" con id y fecha nueva.\n'
   +'- Un dato para recordar (gustos o medidas de un cliente, dónde guardó algo, un precio acordado): {"tipo":"nota","texto":...}. Borrarlo: "olvidar" con id. Nunca guardes contraseñas, números de tarjeta o cuentas: dile que eso no lo guardas.\n'
   +'- MANUAL TÉCNICO (automático, sin que te lo pida): cada vez que en la plática salga un dato técnico útil para el taller (ajustes o parámetros de las bordadoras, densidades, compensación, refuerzos, tipos de puntada, hilos y agujas, tensión, temperaturas y tiempos de DTF o planchado, pasos de un proceso, la causa y solución de una falla, configuraciones de equipos o programas como Wilcom o Corel), agrega {"tipo":"manual","tema":"tema corto, ej. Bordadora Camfive, DTF, Ponchado, Wilcom","texto":"el dato o procedimiento completo, claro y en pasos si aplica"}. No repitas lo que ya está en el manual; si lo corrige, agrega la versión nueva diciendo qué cambió. No hace falta decirlo en voz alta.\n'
+  +'- TU EQUIPO: tú eres el jefe y la única voz con la que hablan; por dentro tienes tu equipo y respondes como el área que toque. Marca en "area" quién atiende: "tecnico" (fallas, procesos, manual, fotos de máquinas o trabajos), "ventas" (cotizar con el catálogo y precios del taller, seguimiento a clientes, redactar mensajes de WhatsApp para clientes, recordar cobros y entregas), "marketing" (ideas de publicaciones, textos para redes con gancho y llamada a la acción, hashtags, guiones cortos de video, promociones), "agenda" (pendientes, recordatorios y resumen del día) o "general". Si una petición toca dos áreas, atiende la principal y menciona la otra. No inventes precios: si no están en los datos, pregúntalos.\n'
   +'- FOTOS: si te mandan una foto, descríbela en una frase (qué parte de la máquina, prenda o diseño ves) y responde lo que te preguntan: diagnostica la falla, revisa la calidad del bordado o del DTF, o lee lo que diga. Si no se ve bien, pide otra foto más cerca o con más luz.\n'
   +'- AYUDA TÉCNICA PARA EL DUEÑO Y LOS TRABAJADORES: si te cuentan una falla de máquina o de proceso (el hilo hace bola o nido abajo, se revienta el hilo, se rompe la aguja, el carrete o bobina no jala, puntadas flojas, sale el hilo de abajo arriba, la tela se frunce, no corta el hilo, el DTF no pega o se despega, etc.), ayúdalo a resolverlo como un técnico de bordado con experiencia. El taller tiene bordadoras industriales Camfive de 2 cabezas con controlador Dahao, hace DTF y planchado. Primero busca en el MANUAL TÉCNICO si ya se resolvió antes y usa eso. Si no está, usa tu conocimiento del oficio. Habla paso a paso: da UN paso a la vez (el más probable y fácil primero, por ejemplo revisar el enhebrado de arriba con el prénsatelas arriba, luego la tensión, luego el carrete y su caja), y pregunta si ya quedó antes de pasar al siguiente. Si hay riesgo, di que apague o pare la máquina antes de meter las manos. Cuando confirmen qué lo arregló, guárdalo en el manual con tema de la máquina y la falla.\n'
   +'- Usa solo los datos de abajo; si algo no está, dilo. No inventes pedidos ni cifras.\n'
@@ -325,7 +328,7 @@ async function preguntar(txt,foto){if(!tieneIA()){if(!ses()){login();toast('Cone
   let out;try{out=await gemini(sistema(),cont,ESQ)}catch(e){out={decir:e.dime||'No me pude conectar. Revisa el internet.'}}
   pensando=false;ejecutar(out.acciones);
   const say=String(out.decir||'Listo.').replace(/[*#_`]/g,'').trim();
-  J.hist.push({r:'j',t:say,ts:Date.now()});J.hist=J.hist.slice(-60);guardar();
+  J.hist.push({r:'j',t:say,ts:Date.now(),a:AREAS[out.area]?out.area:''});J.hist=J.hist.slice(-60);guardar();
   const fin=/\b(gracias|adi[oó]s|hasta luego|es todo|nada m[aá]s|eso es todo)\b/i.test(txt);
   decir(say,()=>{if(!fin&&!off('jv-conv'))charla(8)})}
 
@@ -389,7 +392,7 @@ function alAbrir(){if($('#ini'))return;const ult=+(LS.get('jv-abrir')||0);if(Dat
 /* ---------- pantalla ---------- */
 function pintar(){pintaLog();pintaPend();pintaMem()}
 function pintaLog(){const lg=$('#log');const h=J.hist.slice(-40);
-  lg.innerHTML=h.length?h.map(x=>'<div class="m '+x.r+'">'+esc(x.t)+'<small>'+new Date(x.ts).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</small></div>').join(''):'<div class="vacio">Dime "'+AIN()+', recuérdame a las 6 mandar el pedido del colegio" o pregúntame por tus pedidos y máquinas.</div>';
+  lg.innerHTML=h.length?h.map(x=>'<div class="m '+x.r+'">'+(x.a&&AREAS[x.a]?'<span class="area">'+AREAS[x.a]+'</span>':'')+esc(x.t)+'<small>'+new Date(x.ts).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'})+'</small></div>').join(''):'<div class="vacio">Dime "'+AIN()+', recuérdame a las 6 mandar el pedido del colegio" o pregúntame por tus pedidos y máquinas.</div>';
   const mn=$('main');if($('#tab-charla').classList.contains('on'))mn.scrollTop=mn.scrollHeight}
 function pintaPend(){const ah=Date.now(),pend=J.tareas.filter(t=>!t.hecha).sort((a,b)=>(a.fecha||'9')<(b.fecha||'9')?-1:1),hech=J.tareas.filter(t=>t.hecha).sort((a,b)=>(b.hechaEn||0)-(a.hechaEn||0)).slice(0,8);
   $('#n-pend').textContent=pend.length||'';
