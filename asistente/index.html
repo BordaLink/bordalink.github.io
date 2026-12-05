@@ -77,6 +77,7 @@ main{flex:1;overflow:auto;padding:10px 16px}
 footer{display:flex;gap:8px;padding:8px 16px 12px}
 footer input{flex:1;background:#ffffff10;border:1px solid #ffffff22;border-radius:16px;padding:12px 14px;outline:0}
 footer button{background:#7c3aed;border:0;border-radius:16px;width:48px;font-size:18px}
+footer #cam{background:#ffffff14;border:1px solid #ffffff22}
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
 .card{background:#151030;border:1px solid #ffffff1f;border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
@@ -133,7 +134,7 @@ footer button{background:#7c3aed;border:0;border-radius:16px;width:48px;font-siz
       <div id="manlist"></div>
     </div>
   </main>
-  <footer><input id="in" placeholder="Escríbele…" enterkeyhint="send"><button id="send">➤</button></footer>
+  <footer><button id="cam" aria-label="Tomar foto para que Link la revise">📷</button><input type="file" id="camf" accept="image/*" capture="environment" hidden><input id="in" placeholder="Escríbele…" enterkeyhint="send"><button id="send">➤</button></footer>
 </div>
 <div class="sheet" id="sheet"><div class="card" id="card"></div></div>
 <div id="toast"></div>
@@ -303,6 +304,8 @@ function sistema(){const n=dueno();
   +'- Cuando diga que ya hizo algo: {"tipo":"hecho","id":...}. Quitar: "borrar". Cambiar hora: "mover" con id y fecha nueva.\n'
   +'- Un dato para recordar (gustos o medidas de un cliente, dónde guardó algo, un precio acordado): {"tipo":"nota","texto":...}. Borrarlo: "olvidar" con id. Nunca guardes contraseñas, números de tarjeta o cuentas: dile que eso no lo guardas.\n'
   +'- MANUAL TÉCNICO (automático, sin que te lo pida): cada vez que en la plática salga un dato técnico útil para el taller (ajustes o parámetros de las bordadoras, densidades, compensación, refuerzos, tipos de puntada, hilos y agujas, tensión, temperaturas y tiempos de DTF o planchado, pasos de un proceso, la causa y solución de una falla, configuraciones de equipos o programas como Wilcom o Corel), agrega {"tipo":"manual","tema":"tema corto, ej. Bordadora Camfive, DTF, Ponchado, Wilcom","texto":"el dato o procedimiento completo, claro y en pasos si aplica"}. No repitas lo que ya está en el manual; si lo corrige, agrega la versión nueva diciendo qué cambió. No hace falta decirlo en voz alta.\n'
+  +'- FOTOS: si te mandan una foto, descríbela en una frase (qué parte de la máquina, prenda o diseño ves) y responde lo que te preguntan: diagnostica la falla, revisa la calidad del bordado o del DTF, o lee lo que diga. Si no se ve bien, pide otra foto más cerca o con más luz.\n'
+  +'- AYUDA TÉCNICA PARA EL DUEÑO Y LOS TRABAJADORES: si te cuentan una falla de máquina o de proceso (el hilo hace bola o nido abajo, se revienta el hilo, se rompe la aguja, el carrete o bobina no jala, puntadas flojas, sale el hilo de abajo arriba, la tela se frunce, no corta el hilo, el DTF no pega o se despega, etc.), ayúdalo a resolverlo como un técnico de bordado con experiencia. El taller tiene bordadoras industriales Camfive de 2 cabezas con controlador Dahao, hace DTF y planchado. Primero busca en el MANUAL TÉCNICO si ya se resolvió antes y usa eso. Si no está, usa tu conocimiento del oficio. Habla paso a paso: da UN paso a la vez (el más probable y fácil primero, por ejemplo revisar el enhebrado de arriba con el prénsatelas arriba, luego la tensión, luego el carrete y su caja), y pregunta si ya quedó antes de pasar al siguiente. Si hay riesgo, di que apague o pare la máquina antes de meter las manos. Cuando confirmen qué lo arregló, guárdalo en el manual con tema de la máquina y la falla.\n'
   +'- Usa solo los datos de abajo; si algo no está, dilo. No inventes pedidos ni cifras.\n'
   +'PENDIENTES:\n'+pend+'\nMEMORIA:\n'+notas+'\nMANUAL TÉCNICO:\n'+manTxt(6000)+'\nTALLER:\n'+negocio()}
 function manTxt(max){const t=J.manual.slice().reverse().map(m=>'['+m.tema+'] '+m.texto).join('\n');return (t.length>max?t.slice(0,max)+'…':t)||'vacío'}
@@ -315,9 +318,10 @@ function ejecutar(a){(a||[]).forEach(x=>{try{
   else if(x.tipo==='nota'&&x.texto)J.notas.push({id:nid('n'),texto:x.texto.trim(),creada:Date.now()});
   else if(x.tipo==='manual')addMan(x.tema,x.texto,'charla');
   else if(x.tipo==='olvidar')J.notas=J.notas.filter(n=>n.id!==x.id)}catch(e){}})}
-async function preguntar(txt){if(!tieneIA()){if(!ses()){login();toast('Conecta tu cuenta BordaLink para que pueda pensar');return}if(!(await syncIA())){toast('Todavía no está lista la IA en la nube');return}}
-  J.hist.push({r:'u',t:txt,ts:Date.now()});pintar();pensando=true;recAjustar();estado('Pensando…');
+async function preguntar(txt,foto){if(!tieneIA()){if(!ses()){login();toast('Conecta tu cuenta BordaLink para que pueda pensar');return}if(!(await syncIA())){toast('Todavía no está lista la IA en la nube');return}}
+  J.hist.push({r:'u',t:(foto?'📷 ':'')+txt,ts:Date.now()});pintar();pensando=true;recAjustar();estado(foto?'Revisando la foto…':'Pensando…');
   const cont=J.hist.filter(h=>h.r!=='a').slice(-16).map(h=>({role:h.r==='u'?'user':'model',parts:[{text:h.t}]}));
+  if(foto&&cont.length)cont[cont.length-1].parts.unshift({inline_data:{mime_type:'image/jpeg',data:foto}});
   let out;try{out=await gemini(sistema(),cont,ESQ)}catch(e){out={decir:e.dime||'No me pude conectar. Revisa el internet.'}}
   pensando=false;ejecutar(out.acciones);
   const say=String(out.decir||'Listo.').replace(/[*#_`]/g,'').trim();
@@ -434,6 +438,9 @@ $('#orb').onclick=()=>{aCtx();if(hablando){parar();try{src&&src.stop()}catch(e){
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='charla')pintaLog()});
 $('#t-fondo').onchange=e=>{aCtx();LS.set('jv-fondo',e.target.checked?'1':'0');if(!e.target.checked)LS.set('jv-angel','0');pintaTg();recAjustar();estado()};
 $('#t-angel').onchange=e=>{e.target.checked=on('jv-angel');if(on('jv-angel')){LS.set('jv-angel','0');pintaTg();if(buf.length)procesar()}else angelInfo()};
+function fotoB64(f){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const m=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=rej;im.src=URL.createObjectURL(f)})}
+$('#cam').onclick=()=>{aCtx();$('#camf').click()};
+$('#camf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await fotoB64(f);const i=$('#in'),v=i.value.trim();i.value='';charlaHasta=0;preguntar(v||'Mira esta foto. ¿Qué ves y cómo lo arreglo?',b)}catch(x){toast('No pude leer la foto')}};
 const enviar=()=>{const i=$('#in'),v=i.value.trim();if(!v)return;i.value='';aCtx();charlaHasta=0;preguntar(v)};
 $('#send').onclick=enviar;$('#in').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();enviar()}};
 $('#p-add').onclick=()=>{const t=$('#p-txt').value.trim();if(!t)return;J.tareas.push({id:nid('t'),texto:t,fecha:validaF($('#p-fecha').value),creada:Date.now(),hecha:false,origen:'manual',av:{}});$('#p-txt').value='';$('#p-fecha').value='';guardar();toast('Pendiente anotado')};
