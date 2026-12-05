@@ -56,6 +56,10 @@ main{flex:1;overflow:auto;padding:10px 16px}
 .m.j{background:#ffffff12;border-bottom-left-radius:4px}
 .m.a{background:#0ea5e922;border:1px solid #38bdf855;border-bottom-left-radius:4px}
 .m small{display:block;font-size:10px;opacity:.55;margin-top:3px}
+.mh{font-weight:800;font-size:15px;margin:14px 2px 8px;display:flex;align-items:center;gap:8px}
+.mh button{margin-left:auto;background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:700}
+.mt{color:#c4b5fd;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:12px 2px 6px}
+#man-q{width:100%;margin-bottom:8px;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:10px;outline:0;color:inherit;font:inherit}
 .vacio{color:#8f86c4;font-size:13px;text-align:center;padding:24px 10px;line-height:1.5}
 .add{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .add input{flex:1;min-width:0;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:10px;outline:0}
@@ -124,6 +128,9 @@ footer button{background:#7c3aed;border:0;border-radius:16px;width:48px;font-siz
     <div class="tab" id="tab-mem">
       <div class="add"><input id="m-txt" placeholder="Algo que debe recordar…"><button id="m-add">+</button></div>
       <div id="mlist"></div>
+      <div class="mh">📘 Manual técnico<button id="man-dl">Descargar</button></div>
+      <input id="man-q" placeholder="Buscar en el manual (densidad, tensión, DTF…)">
+      <div id="manlist"></div>
     </div>
   </main>
   <footer><input id="in" placeholder="Escríbele…" enterkeyhint="send"><button id="send">➤</button></footer>
@@ -150,7 +157,7 @@ const on=k=>LS.get(k)==='1', off=k=>LS.get(k)==='0';
 let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3500)}
 
 /* ---------- memoria del asistente ---------- */
-function norm(j){j=j||{};j.tareas=j.tareas||[];j.notas=j.notas||[];j.hist=j.hist||[];j.vistos=j.vistos||{};j.seq=j.seq||1;return j}
+function norm(j){j=j||{};j.tareas=j.tareas||[];j.notas=j.notas||[];j.manual=j.manual||[];j.hist=j.hist||[];j.vistos=j.vistos||{};j.seq=j.seq||1;return j}
 let J=norm((()=>{try{return JSON.parse(LS.get('bl-jarvis'))}catch(e){return null}})());
 const nid=p=>p+(J.seq++)+Math.random().toString(36).slice(2,4);
 function guardar(){J._ts=Date.now();J.nombreAsistente=AIN();J.briefH=+(LS.get('jv-brief-h')||8);J.briefOff=off('jv-brief');LS.set('bl-jarvis',JSON.stringify(J));sbPushJ();pintar()}
@@ -272,7 +279,7 @@ async function gemini(sys,contents,schema){const key=LS.get('bl-jv-key');
     LS.set('jv-model',m);const d=await r.json();const tx=(((d.candidates||[])[0]||{}).content||{}).parts||[];const s=tx.filter(p=>!p.thought).map(p=>p.text||'').join('');
     try{return JSON.parse(s)}catch(e){return{decir:s.replace(/[{}"\[\]]/g,' ').slice(0,400)}}}
   const e=new Error();e.dime='No encontré el modelo de Gemini.';throw e}
-const ESQ={type:'OBJECT',properties:{decir:{type:'STRING'},acciones:{type:'ARRAY',items:{type:'OBJECT',properties:{tipo:{type:'STRING',enum:['pendiente','hecho','borrar','mover','nota','olvidar']},texto:{type:'STRING'},fecha:{type:'STRING'},id:{type:'STRING'}},required:['tipo']}}},required:['decir']};
+const ESQ={type:'OBJECT',properties:{decir:{type:'STRING'},acciones:{type:'ARRAY',items:{type:'OBJECT',properties:{tipo:{type:'STRING',enum:['pendiente','hecho','borrar','mover','nota','olvidar','manual']},tema:{type:'STRING'},texto:{type:'STRING'},fecha:{type:'STRING'},id:{type:'STRING'}},required:['tipo']}}},required:['decir']};
 const dueno=()=>((NEG&&NEG.cuenta&&NEG.cuenta.nombre)||LS.get('jv-nombre')||'').split(' ')[0];
 function negocio(){const L=[],N=NEG;
   if(N){if(N.datos)L.push('Taller: '+(N.datos.nombre||'')+(N.datos.dir?'. Dirección: '+N.datos.dir:'')+(N.datos.tel?'. WhatsApp: '+N.datos.tel:''));
@@ -295,14 +302,18 @@ function sistema(){const n=dueno();
   +'- Si te pide recordar, apuntar o hacer algo, crea {"tipo":"pendiente","texto":"verbo en infinitivo + qué","fecha":"AAAA-MM-DDTHH:MM"}. "a las 6" = la próxima vez que sean las 6; si es de trabajo y no dice, asume de la tarde. Sin hora: fecha vacía. Confirma en "decir" qué anotaste y para cuándo.\n'
   +'- Cuando diga que ya hizo algo: {"tipo":"hecho","id":...}. Quitar: "borrar". Cambiar hora: "mover" con id y fecha nueva.\n'
   +'- Un dato para recordar (gustos o medidas de un cliente, dónde guardó algo, un precio acordado): {"tipo":"nota","texto":...}. Borrarlo: "olvidar" con id. Nunca guardes contraseñas, números de tarjeta o cuentas: dile que eso no lo guardas.\n'
+  +'- MANUAL TÉCNICO (automático, sin que te lo pida): cada vez que en la plática salga un dato técnico útil para el taller (ajustes o parámetros de las bordadoras, densidades, compensación, refuerzos, tipos de puntada, hilos y agujas, tensión, temperaturas y tiempos de DTF o planchado, pasos de un proceso, la causa y solución de una falla, configuraciones de equipos o programas como Wilcom o Corel), agrega {"tipo":"manual","tema":"tema corto, ej. Bordadora Camfive, DTF, Ponchado, Wilcom","texto":"el dato o procedimiento completo, claro y en pasos si aplica"}. No repitas lo que ya está en el manual; si lo corrige, agrega la versión nueva diciendo qué cambió. No hace falta decirlo en voz alta.\n'
   +'- Usa solo los datos de abajo; si algo no está, dilo. No inventes pedidos ni cifras.\n'
-  +'PENDIENTES:\n'+pend+'\nMEMORIA:\n'+notas+'\nTALLER:\n'+negocio()}
+  +'PENDIENTES:\n'+pend+'\nMEMORIA:\n'+notas+'\nMANUAL TÉCNICO:\n'+manTxt(6000)+'\nTALLER:\n'+negocio()}
+function manTxt(max){const t=J.manual.slice().reverse().map(m=>'['+m.tema+'] '+m.texto).join('\n');return (t.length>max?t.slice(0,max)+'…':t)||'vacío'}
+function addMan(tema,texto,origen){texto=String(texto||'').trim();if(!texto)return false;tema=String(tema||'General').trim().slice(0,40)||'General';if(J.manual.some(m=>m.texto===texto))return false;J.manual.push({id:nid('m'),tema,texto,creada:Date.now(),origen:origen||'voz'});return true}
 function ejecutar(a){(a||[]).forEach(x=>{try{
   if(x.tipo==='pendiente'&&x.texto)J.tareas.push({id:nid('t'),texto:x.texto.trim(),fecha:validaF(x.fecha),creada:Date.now(),hecha:false,origen:'voz',av:{}});
   else if(x.tipo==='hecho'){const t=J.tareas.find(t=>t.id===x.id);if(t){t.hecha=true;t.hechaEn=Date.now()}}
   else if(x.tipo==='borrar')J.tareas=J.tareas.filter(t=>t.id!==x.id);
   else if(x.tipo==='mover'){const t=J.tareas.find(t=>t.id===x.id);if(t){t.fecha=validaF(x.fecha);t.av={}}}
   else if(x.tipo==='nota'&&x.texto)J.notas.push({id:nid('n'),texto:x.texto.trim(),creada:Date.now()});
+  else if(x.tipo==='manual')addMan(x.tema,x.texto,'charla');
   else if(x.tipo==='olvidar')J.notas=J.notas.filter(n=>n.id!==x.id)}catch(e){}})}
 async function preguntar(txt){if(!tieneIA()){if(!ses()){login();toast('Conecta tu cuenta BordaLink para que pueda pensar');return}if(!(await syncIA())){toast('Todavía no está lista la IA en la nube');return}}
   J.hist.push({r:'u',t:txt,ts:Date.now()});pintar();pensando=true;recAjustar();estado('Pensando…');
@@ -318,9 +329,10 @@ async function preguntar(txt){if(!tieneIA()){if(!ses()){login();toast('Conecta t
 let buf=[],bufT=0;
 function escuchado(t){buf.push(t);if(!bufT)bufT=Date.now();if(buf.join(' ').length>800)procesar()}
 async function procesar(){const txt=buf.join(' ');buf=[];bufT=0;if(txt.split(/\s+/).length<6||!tieneIA())return;
-  const sys='Analizas lo que escuchó el teléfono de '+(dueno()||'el dueño')+' en su taller de bordado. AHORA: '+iso()+', hora de la Ciudad de México. Detecta SOLO compromisos concretos que el dueño tiene que hacer (enviar, entregar, llamar, pagar, comprar, recoger, cotizar, mandar mensaje), con o sin hora. Ignora plática general, chismes, groserías y lo que hagan otras personas si no le toca al dueño. No repitas estos que ya existen: '+(J.tareas.filter(t=>!t.hecha).map(t=>t.texto).join('; ')||'ninguno')+'. Si no hay nada, lista vacía. texto: verbo en infinitivo + qué, corto. fecha: AAAA-MM-DDTHH:MM o vacía.';
-  const esq={type:'OBJECT',properties:{pendientes:{type:'ARRAY',items:{type:'OBJECT',properties:{texto:{type:'STRING'},fecha:{type:'STRING'}},required:['texto']}}},required:['pendientes']};
+  const sys='Analizas lo que escuchó el teléfono de '+(dueno()||'el dueño')+' en su taller de bordado. AHORA: '+iso()+', hora de la Ciudad de México. Detecta SOLO compromisos concretos que el dueño tiene que hacer (enviar, entregar, llamar, pagar, comprar, recoger, cotizar, mandar mensaje), con o sin hora. Ignora plática general, chismes, groserías y lo que hagan otras personas si no le toca al dueño. APARTE, en "manual", guarda cualquier dato técnico útil que se haya dicho (ajustes de bordadoras, densidades, hilos, agujas, tensión, DTF, planchado, pasos de un proceso, solución de una falla), con tema corto y texto claro; si no hubo, lista vacía. Ya está en el manual: '+(J.manual.map(m=>m.texto.slice(0,60)).slice(-40).join('; ')||'nada')+'. No repitas estos que ya existen: '+(J.tareas.filter(t=>!t.hecha).map(t=>t.texto).join('; ')||'ninguno')+'. Si no hay nada, lista vacía. texto: verbo en infinitivo + qué, corto. fecha: AAAA-MM-DDTHH:MM o vacía.';
+  const esq={type:'OBJECT',properties:{pendientes:{type:'ARRAY',items:{type:'OBJECT',properties:{texto:{type:'STRING'},fecha:{type:'STRING'}},required:['texto']}},manual:{type:'ARRAY',items:{type:'OBJECT',properties:{tema:{type:'STRING'},texto:{type:'STRING'}},required:['texto']}}},required:['pendientes']};
   try{const o=await gemini(sys,[{role:'user',parts:[{text:'Lo que se escuchó: '+txt}]}],esq);const ps=(o.pendientes||[]).filter(p=>p.texto);
+    const nm=(o.manual||[]).filter(m=>addMan(m.tema,m.texto,'oído')).length;if(nm){guardar();toast('📘 Agregué '+nm+' dato'+(nm>1?'s':'')+' al manual')}
     if(!ps.length)return;ps.forEach(p=>J.tareas.push({id:nid('t'),texto:p.texto.trim(),fecha:validaF(p.fecha),creada:Date.now(),hecha:false,origen:'oído',av:{}}));
     anunciar(ps.length===1?'Anoté algo que escuché: '+minus(ps[0].texto)+(ps[0].fecha?', para '+bonita(validaF(ps[0].fecha)):'')+'.':'Anoté '+ps.length+' pendientes que escuché. Revísalos en la lista.')}catch(e){}}
 
@@ -379,7 +391,14 @@ function pintaPend(){const ah=Date.now(),pend=J.tareas.filter(t=>!t.hecha).sort(
   $('#n-pend').textContent=pend.length||'';
   const row=t=>'<div class="it '+(t.hecha?'ok':'')+'" data-id="'+t.id+'"><input type="checkbox" '+(t.hecha?'checked':'')+'><div class="tx">'+esc(t.texto)+(t.origen==='oído'?'<span class="tag">👂 escuchado</span>':'')+(t.fecha?'<small class="'+(!t.hecha&&new Date(t.fecha)<ah?'tarde':'')+'">⏰ '+bonita(t.fecha)+'</small>':'<small>Sin hora</small>')+'</div><button class="x" title="Borrar">✕</button></div>';
   $('#plist').innerHTML=(pend.length?pend.map(row).join(''):'<div class="vacio">Sin pendientes. Díctale uno a '+AIN()+' o escríbelo arriba.</div>')+(hech.length?'<div class="vacio" style="padding:10px">Hechos</div>'+hech.map(row).join(''):'')}
-function pintaMem(){$('#mlist').innerHTML=J.notas.length?J.notas.slice().reverse().map(n=>'<div class="it" data-nid="'+n.id+'"><div class="tx">'+esc(n.texto)+'<small>'+new Date(n.creada).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+'</small></div><button class="x">✕</button></div>').join(''):'<div class="vacio">Aquí guarda '+AIN()+' lo que le pides recordar: "'+AIN()+', recuerda que el cliente del colegio quiere el logo en hilo dorado".</div>'}
+function pintaMan(){const q=sinAc(($('#man-q')||{}).value||'').toLowerCase().trim();const L=J.manual.filter(m=>!q||sinAc(m.tema+' '+m.texto).toLowerCase().includes(q));
+  if(!L.length){$('#manlist').innerHTML='<div class="vacio">'+(q?'Nada con esa palabra.':'Aquí '+AIN()+' arma solo tu manual: todo lo técnico que platiquen (ajustes, densidades, DTF, soluciones a fallas) se guarda por tema.')+'</div>';return}
+  const g={};L.forEach(m=>(g[m.tema]=g[m.tema]||[]).push(m));
+  $('#manlist').innerHTML=Object.keys(g).sort().map(t=>'<div class="mt">'+esc(t)+'</div>'+g[t].map(m=>'<div class="it" data-mid="'+m.id+'"><div class="tx">'+esc(m.texto)+'<small>'+new Date(m.creada).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+(m.origen==='oído'?' · 👂 escuchado':'')+'</small></div><button class="x">✕</button></div>').join('')).join('')}
+function bajarMan(){const g={};J.manual.forEach(m=>(g[m.tema]=g[m.tema]||[]).push(m));
+  const h='<!doctype html><meta charset="utf-8"><title>Manual técnico BordaLink</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1b1b2b}h1{color:#6d28d9}h2{border-bottom:2px solid #ddd6fe;padding-bottom:4px;margin-top:28px}li{margin:8px 0;white-space:pre-wrap}small{color:#777}</style><h1>Manual técnico BordaLink</h1><p><small>Generado por '+esc(AIN())+' el '+new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+'</small></p>'+Object.keys(g).sort().map(t=>'<h2>'+esc(t)+'</h2><ul>'+g[t].map(m=>'<li>'+esc(m.texto)+' <small>('+new Date(m.creada).toLocaleDateString('es-MX')+')</small></li>').join('')+'</ul>').join('');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download='Manual tecnico BordaLink.html';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function pintaMem(){pintaMan();$('#mlist').innerHTML=J.notas.length?J.notas.slice().reverse().map(n=>'<div class="it" data-nid="'+n.id+'"><div class="tx">'+esc(n.texto)+'<small>'+new Date(n.creada).toLocaleDateString('es-MX',{day:'numeric',month:'short'})+'</small></div><button class="x">✕</button></div>').join(''):'<div class="vacio">Aquí guarda '+AIN()+' lo que le pides recordar: "'+AIN()+', recuerda que el cliente del colegio quiere el logo en hilo dorado".</div>'}
 function pintaTg(){$('#t-fondo').checked=on('jv-fondo');$('#t-angel').checked=on('jv-angel');$('#tg-fondo').classList.toggle('on',on('jv-fondo'));$('#tg-angel').classList.toggle('on',on('jv-angel'));despierto()}
 let wl=null;async function despierto(){try{if(on('jv-fondo')&&'wakeLock' in navigator&&document.visibilityState==='visible'){if(!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}else if(wl){wl.release();wl=null}}catch(e){}}
 
@@ -422,6 +441,9 @@ $('#m-add').onclick=()=>{const t=$('#m-txt').value.trim();if(!t)return;J.notas.p
 $('#b-resumen').onclick=()=>{aCtx();resumen()};
 $('#plist').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const t=J.tareas.find(x=>x.id===it.dataset.id);if(!t)return;
   if(e.target.closest('.x')){J.tareas=J.tareas.filter(x=>x!==t);guardar();return}if(e.target.type==='checkbox'){t.hecha=e.target.checked;t.hechaEn=Date.now();guardar();if(t.hecha)toast('✅ ¡Bien! Marcado como hecho')}};
+$('#man-q').oninput=pintaMan;
+$('#man-dl').onclick=()=>{if(!J.manual.length){toast('El manual todavía está vacío');return}bajarMan()};
+$('#manlist').onclick=e=>{const it=e.target.closest('.it');if(it&&e.target.closest('.x')&&confirm('¿Quitar este dato del manual?')){J.manual=J.manual.filter(m=>m.id!==it.dataset.mid);guardar()}};
 $('#mlist').onclick=e=>{const it=e.target.closest('.it');if(it&&e.target.closest('.x')){J.notas=J.notas.filter(n=>n.id!==it.dataset.nid);guardar()}};
 $('#b-aj').onclick=ajustes;
 $('#sheet').onclick=async e=>{const id=e.target.id;
