@@ -98,6 +98,11 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 .artsel{font-weight:600}
 .fabH{display:none}@media(max-width:900px){.fabH{display:flex;position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:900;align-items:center;gap:6px;border:0;border-radius:999px;padding:13px 18px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font:700 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.15);cursor:pointer}}
 @media print{.fabH{display:none!important}}
+.cloudbtn{position:relative}.cloudbtn[data-st="ok"]::after,.cloudbtn[data-st="busy"]::after,.cloudbtn[data-st="err"]::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px #0b0d1f}.cloudbtn[data-st="busy"]::after{background:#f59e0b}.cloudbtn[data-st="err"]::after{background:#ef4444}
+.otbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.otbar input{flex:1;min-width:160px}.otst{font-size:13px;color:#a7f3d0}.otst.err{color:#fca5a5}
+.otrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid #23264a;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}.otrow:hover{border-color:#7c3aed;background:rgba(124,58,237,.08)}.otrow.cur{border-color:#22c55e}
+.otf{font:800 15px Inter,sans-serif;color:#c4b5fd;min-width:46px}.otc b{display:block;font-size:15px}.otc small{color:#9aa0c8;font-size:12.5px}.otdel{background:transparent;border:1px solid #4b1d2a;color:#fca5a5;border-radius:10px;min-height:36px;padding:0 10px;cursor:pointer}
+.otlog{display:grid;gap:10px}.otlog label{display:grid;gap:4px}
 .mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
@@ -158,6 +163,7 @@ body.locked{overflow:hidden}
     <button type="button" class="pri" id="bInstall" hidden>⬇ Instalar en mi PC</button>
     <button type="button" class="sec" id="bPrint" hidden>Imprimir</button>
     <button type="button" class="sec" id="bNew">Nueva orden</button>
+    <button type="button" class="sec cloudbtn" id="bCloud" title="Órdenes en la nube">☁️ Órdenes</button>
     <button type="button" class="sec" id="bVig" title="Vigilancia y PIN">🛡️</button>
     <button type="button" class="pri lockbtn" id="bLock">🔒 Bloquear</button>
   </div>
@@ -243,6 +249,7 @@ body.locked{overflow:hidden}
 <div class="modal" id="dirModal" hidden><div class="mbox wide"><div class="mhead"><b id="dirTitle">📂 Carpeta</b><button type="button" class="x" id="dirClose" aria-label="Cerrar">✕</button></div>
   <div class="mtools"><input id="dirQ" placeholder="Buscar archivo…"><button type="button" class="sec" id="dirOther">Otra carpeta</button></div><p class="note" id="dirCount"></p><div class="dirlist" id="dirList"></div></div></div>
 <div class="modal" id="vigModal" hidden><div class="mbox"><div class="mhead"><b>🛡️ Vigilancia de esta PC</b><button type="button" class="x" id="vigClose" aria-label="Cerrar">✕</button></div><div id="vigBody"></div><div class="mfoot"><button type="button" class="pri" id="vigSave">Guardar</button></div></div></div>
+<div class="modal" id="otModal" hidden><div class="mbox wide"><div class="mhead"><b>☁️ Órdenes guardadas</b><button type="button" class="x" id="otClose" aria-label="Cerrar">✕</button></div><div id="otBody"></div></div></div>
 <div class="modal" id="alModal" hidden><div class="mbox wide"><div class="mhead"><b id="alTitle">Alertas</b><button type="button" class="x" id="alClose" aria-label="Cerrar">✕</button></div><div class="allist" id="alList"></div><div class="mfoot"><button type="button" class="sec" id="alClear">Borrar historial</button></div></div></div>
 <div class="lock" id="lock" hidden>
   <div class="lkbg"></div>
@@ -488,7 +495,7 @@ function draw(){
   lines.slice(0,o[2]).forEach((l,k)=>txt(l.t,245,top+k*o[1],{size:o[0],w:l.b?700:600,color:l.b?BLUE:INK,base:'middle'}));
   $('#obsWarn').innerHTML=ok?'':'<span class="warn">Las observaciones no caben completas en la hoja. Acorta las notas.</span>';
 }
-let raf;function queue(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{draw();save()})}
+let raf;function queue(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{draw();save();if(typeof otQueue==='function')otQueue()})}
 
 /* ---------- exportar ---------- */
 let dl=null;
@@ -799,6 +806,49 @@ $('#alClose').onclick=()=>{$('#alModal').hidden=true};
 $('#alClear').onclick=()=>{LSS(AK,null);$('#alModal').hidden=true;toast('Historial borrado')};
 paintDst();
 
+
+
+/* ================= Nube: órdenes compartidas entre PC y celular ================= */
+const OT_REST=SB_URL+'/rest/v1/ordenes_trabajo';
+let otT=0,otBusy=false,otApplying=false,otList=[];const otBoot=Date.now();
+function otStat(st,msg){const b=$('#bCloud');if(b){b.dataset.st=st;b.title=msg||'Órdenes en la nube'}const s=$('#otSt');if(s){s.textContent=msg||'';s.classList.toggle('err',st==='err')}}
+async function otApi(q,opt){const s=await token();if(!s)throw new Error('sin_sesion');const o=opt||{};const r=await fetch(OT_REST+(q||''),{...o,headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json',...(o.headers||{})}});
+  if(!r.ok){const tx=await r.text().catch(()=>'');throw new Error(tx||('Error '+r.status))}const tx=await r.text();return tx?JSON.parse(tx):null}
+function otPayload(uid){const d=JSON.parse(JSON.stringify(S));let js=JSON.stringify(d);if(js.length>2500000&&d.mockAI){delete d.mockAI;js=JSON.stringify(d)}if(js.length>2500000&&d.dst){d.dst.b64='';js=JSON.stringify(d)}
+  return{owner:uid,folio:String(S.folio||'').trim()||'1',cliente:S.cliente||'',tel:S.tel||'',fecha:S.fecha||null,entrega:S.entrega||null,modo:S.modo||'pedido',piezas:S.rows.reduce((a,r)=>a+rowPzs(r),0),equipo:V.equipo||'',data:d,actualizado:new Date().toISOString()}}
+async function otPush(){clearTimeout(otT);if(!ses())return;if(otBusy){otT=setTimeout(otPush,1500);return}otBusy=true;otStat('busy','Guardando en la nube…');
+  try{const s=await token();if(!s)throw new Error('sin_sesion');
+    const cur=await otApi('?select=data&folio=eq.'+encodeURIComponent(String(S.folio||''))+'&limit=1');const sv=cur&&cur[0]&&cur[0].data;
+    if(sv&&(sv._t||0)>(S._sync||0)&&(otEmpty(S)||(sv._t||0)>(S._t||0))){otApply(sv);otStat('ok','Al día con la nube · folio '+S.folio);toast('Se cargó la orden #'+S.folio+' que estaba en la nube');return}
+    if(sv&&(S._t||0)<=(S._sync||0)){otStat('ok','Al día con la nube · folio '+S.folio);return}
+    await otApi('?on_conflict=owner,folio',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(otPayload(s.uid))});S._sync=S._t||Date.now();save();otStat('ok','Guardada en la nube · folio '+S.folio)}
+  catch(e){otStat('err',String(e.message)==='sin_sesion'?'Entra con tu cuenta para guardar en la nube':'Sin conexión: se guarda en este aparato y se sube después')}finally{otBusy=false}}
+const otEmpty=o=>!o.cliente&&!o.tel&&!o.img&&!o.dst&&!(o.rows||[]).some(r=>r.art||r.desc||r.pzs||r.color);
+function otQueue(){if(otApplying||Date.now()-otBoot<1500)return;S._t=Date.now();clearTimeout(otT);if(ses())otT=setTimeout(otPush,2500)}
+function otApply(d){otApplying=true;try{S=d;S._sync=S._t||Date.now();$('#img').value='';fillSimple();renderRows();renderBords();loadUp();mkCache.key='';try{paintDst()}catch(e){}draw();save()}finally{otApplying=false}}
+/* si en el otro aparato se editó esta misma orden, traer la versión más nueva */
+async function otPull(){if(!ses())return;otPush()}
+async function otNextFolio(n){if(!ses())return n;try{const r=await otApi('?select=folio&order=creado.desc&limit=500');const mx=(r||[]).reduce((a,x)=>Math.max(a,parseInt(x.folio,10)||0),0);return Math.max(n,mx+1)}catch(e){return n}}
+const fmtAct=s=>{const d=new Date(s),h=(Date.now()-d)/36e5;return h<24&&d.getDate()===new Date().getDate()?'hoy '+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})};
+function otPaintList(){const q=($('#otQ')&&$('#otQ').value||'').toLowerCase().trim();const L=otList.filter(o=>!q||(o.folio+' '+o.cliente+' '+o.tel).toLowerCase().includes(q));const box=$('#otRows');if(!box)return;
+  box.innerHTML=L.length?L.map(o=>'<div class="otrow'+(String(o.folio)===String(S.folio)?' cur':'')+'" data-otopen="'+esc(o.folio)+'"><span class="otf">#'+esc(o.folio)+'</span><span class="otc"><b>'+esc(o.cliente||'Sin nombre')+'</b><small>'+(o.modo==='cotizacion'?'Cotización':'Pedido')+' · '+o.piezas+' pzs'+(o.entrega?' · entrega '+fmtD(o.entrega):'')+' · '+fmtAct(o.actualizado)+(o.equipo?' en '+esc(o.equipo):'')+'</small></span><button type="button" class="otdel" data-otdel="'+esc(o.folio)+'" aria-label="Borrar orden '+esc(o.folio)+'">🗑</button></div>').join(''):'<p class="note">'+(otList.length?'Nada coincide con la búsqueda.':'Todavía no hay órdenes en la nube. Las que llenes se guardan solas.')+'</p>'}
+async function openOt(){const s=ses();$('#otModal').hidden=false;
+  if(!s){$('#otBody').innerHTML='<p class="note">Entra con tu cuenta de BordaLink (la misma del asistente Link) y tus órdenes se guardan solas en la nube: las ves igual en la PC y en el celular.</p><div class="otlog"><label>Correo<input type="email" id="otMail" autocomplete="username"></label><label>Contraseña<input type="password" id="otPass" autocomplete="current-password"></label><button type="button" class="pri" id="otLogin">Entrar</button></div>';return}
+  $('#otBody').innerHTML='<div class="otbar"><input id="otQ" placeholder="Buscar por folio, cliente o teléfono…"><button type="button" class="sec" id="otRef">↻</button></div><p class="otst" id="otSt"></p><div id="otRows"><p class="note">Cargando…</p></div><p class="note" style="margin-top:12px">Cuenta: <b>'+esc(s.email||'')+'</b> · <a href="#" id="otOut" style="color:#c4b5fd">cerrar sesión</a></p>';
+  try{await otPush();otList=await otApi('?select=folio,cliente,tel,modo,piezas,entrega,equipo,actualizado&order=actualizado.desc&limit=300')||[];otPaintList()}catch(e){$('#otRows').innerHTML='<p class="note">No se pudo cargar: revisa tu internet.</p>'}}
+$('#bCloud').onclick=openOt;$('#otClose').onclick=()=>{$('#otModal').hidden=true};
+$('#otBody').addEventListener('input',e=>{if(e.target.id==='otQ')otPaintList()});
+$('#otBody').addEventListener('click',async e=>{const t=e.target;
+  if(t.id==='otLogin'){t.disabled=true;try{guardaSes(await sbAuth('token?grant_type=password',{email:$('#otMail').value.trim(),password:$('#otPass').value}));toast('Cuenta conectada');openOt()}catch(er){toast('No se pudo entrar: '+er.message);t.disabled=false}return}
+  if(t.id==='otOut'){e.preventDefault();LSS('bl-sb',null);otStat('','');openOt();return}
+  if(t.id==='otRef'){openOt();return}
+  const del=t.closest('[data-otdel]');if(del){e.stopPropagation();const f=del.dataset.otdel;if(!confirm('¿Borrar la orden #'+f+' de la nube? No se puede deshacer.'))return;try{await otApi('?folio=eq.'+encodeURIComponent(f),{method:'DELETE'});otList=otList.filter(o=>String(o.folio)!==f);otPaintList();toast('Orden #'+f+' borrada')}catch(er){toast('No se pudo borrar')}return}
+  const op=t.closest('[data-otopen]');if(op){const f=op.dataset.otopen;try{await otPush();const r=await otApi('?select=data&folio=eq.'+encodeURIComponent(f)+'&limit=1');if(r&&r[0]){otApply(r[0].data);$('#otModal').hidden=true;toast('Abriste la orden #'+f)}}catch(er){toast('No se pudo abrir: revisa tu internet')}}});
+/* nueva orden: el folio sigue al más alto de la nube, para que PC y celular no repitan */
+{const nb=$('#bNew'),orig=nb.onclick;nb.onclick=async()=>{if(ses())await otPush();orig();const n=parseInt(S.folio,10)||1,m=await otNextFolio(n);if(m!==n){S.folio=String(m);try{localStorage.setItem(KF,String(m))}catch(e){}fillSimple();draw();save();toast('Nueva orden, folio '+m)}S._t=Date.now();otPush()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)otPull();else if(ses()&&(S._t||0)>(S._sync||0))otPush()});
+addEventListener('online',()=>otPull());
+if(ses()){otStat('busy','Conectando con la nube…');setTimeout(otPull,800)}else otStat('','Órdenes en la nube: toca para entrar');
 
 /* ================= Mockup hiperrealista con IA (Gemini en el servidor de BordaLink) ================= */
 const IA_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co/functions/v1/ia-imagen',IA_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
