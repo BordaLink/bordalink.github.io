@@ -161,31 +161,7 @@ body.locked{overflow:hidden}
 
 <div class="wrap">
 <form id="f" autocomplete="off">
-  <fieldset><legend>1 · Logo que quiere bordar el cliente</legend>
-    <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
-    <div class="mkprev" id="mkprev"></div>
-    <p class="note" id="mknote"></p>
-    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
-    <p class="note" id="aiSt"></p>
-    <button type="button" class="add" id="delImg">Quitar logo</button>
-  </fieldset>
-
-  <fieldset><legend>2 · ¿En qué prenda y cuántas piezas?</legend>
-    <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
-    <div id="rows"></div>
-    <button type="button" class="add" id="addR">+ Agregar renglón</button>
-  </fieldset>
-
-  <fieldset class="dstfs"><legend>3 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
-
-  <fieldset><legend>4 · Posición y tamaño de cada bordado</legend>
-    <div id="bords"></div>
-    <button type="button" class="add" id="addB">+ Agregar bordado</button>
-    <p class="calc" id="bTot"></p>
-  </fieldset>
-
-  <fieldset><legend>5 · Datos del cliente y entrega</legend>
+  <fieldset><legend>1 · Datos del cliente</legend>
     <div class="g">
       <label>Atiende<input data-k="atiende" list="dlAt"></label>
       <label>Folio<input data-k="folio" inputmode="numeric"></label>
@@ -196,6 +172,30 @@ body.locked{overflow:hidden}
       <label class="chk" style="align-self:end"><input type="checkbox" data-k="sinTel"> Sin teléfono</label>
       <label class="full">Nombre del diseño<input data-k="diseno"></label>
     </div>
+  </fieldset>
+
+  <fieldset><legend>2 · Logo que quiere bordar</legend>
+    <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
+    <div class="mkprev" id="mkprev"></div>
+    <p class="note" id="mknote"></p>
+    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
+    <p class="note" id="aiSt"></p>
+    <button type="button" class="add" id="delImg">Quitar logo</button>
+  </fieldset>
+
+  <fieldset><legend>3 · ¿En qué prenda y cuántas piezas?</legend>
+    <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
+    <div id="rows"></div>
+    <button type="button" class="add" id="addR">+ Agregar renglón</button>
+  </fieldset>
+
+  <fieldset class="dstfs"><legend>4 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
+
+  <fieldset><legend>5 · Posición y tamaño de cada bordado</legend>
+    <div id="bords"></div>
+    <button type="button" class="add" id="addB">+ Agregar bordado</button>
+    <p class="calc" id="bTot"></p>
   </fieldset>
 
   <fieldset><legend>6 · Servicio y contacto</legend>
