@@ -140,6 +140,8 @@ body.locked{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.lkbg,.lklogo{animation:none}}
 @media print{.lock,.modal{display:none!important}}
 
+.aibar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.aibtn{flex:1 1 240px;background:linear-gradient(90deg,#a855f7,#6366f1 55%,#22d3ee)!important}
+.mkprev.isai{background:#e9eaee}
 </style>
 </head>
 <body>
@@ -164,6 +166,8 @@ body.locked{overflow:hidden}
     <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
     <div class="mkprev" id="mkprev"></div>
     <p class="note" id="mknote"></p>
+    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
+    <p class="note" id="aiSt"></p>
     <button type="button" class="add" id="delImg">Quitar logo</button>
   </fieldset>
 
@@ -466,8 +470,8 @@ function draw(){
   if(S.bords.length&&S.bords.length<4){const y=BY[S.bords.length];
     txt('Subtotal bordado',650,y-22,{size:12,w:700});txt(money(bordSub()),650,y-5,{size:14,w:700,color:BLUE})}
   // imagen
-  const ms=mockStrip();
-  if(ms){const bx=66,by=1001,bw=512,bh=200,k=Math.min(bw/ms.width,bh/ms.height),w=ms.width*k,h=ms.height*k;ctx.drawImage(ms,bx+(bw-w)/2,by+(bh-h)/2,w,h)}
+  const aic=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null,ms=aic||mockStrip();
+  if(ms){const mw=ms.naturalWidth||ms.width,mh=ms.naturalHeight||ms.height,bx=66,by=1001,bw=512,bh=200,k=Math.min(bw/mw,bh/mh),w=mw*k,h=mh*k;ctx.drawImage(ms,bx+(bw-w)/2,by+(bh-h)/2,w,h)}
   else if(up){const bx=66,by=1001,bw=512,bh=200,k=Math.min(bw/up.width,bh/up.height),w=up.width*k,h=up.height*k;ctx.drawImage(up,bx+(bw-w)/2,by+(bh-h)/2,w,h)}
   paintMock();
   // observaciones
@@ -638,8 +642,8 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
-function paintMock(){const box=$('#mkprev');if(!box)return;const s=mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige qué se va a bordar en <b>Prendas</b> y sube el logo: aquí aparece cómo queda.</div>';return}
-  let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
+function paintMock(){const box=$('#mkprev');if(!box)return;if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige qué se va a bordar en <b>Prendas</b> y sube el logo: aquí aparece cómo queda.</div>';return}
+  let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.naturalWidth||s.width;c.height=s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);box.classList.toggle('isai',!!ai);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
 
@@ -784,6 +788,32 @@ $('#alClose').onclick=()=>{$('#alModal').hidden=true};
 $('#alClear').onclick=()=>{LSS(AK,null);$('#alModal').hidden=true;toast('Historial borrado')};
 paintDst();
 
+
+/* ================= Mockup hiperrealista con IA (Gemini en el servidor de BordaLink) ================= */
+const IA_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co/functions/v1/ia-imagen',IA_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
+let aiView=true,aiBusy=false;const aiImg=new Image();let aiImgSrc='';
+function mockKey(){const vs=mockViews();if(!vs.length)return'';return JSON.stringify([vs.map(v=>[v.a.art,gHex(v.a.color),v.back]),S.bords.map(b=>[b.pos,b.ancho,b.alto]),S.dst?dstI.k:(S.img?S.img.length+':'+S.img.slice(-30):''),S.logoClean!==false])}
+const aiOk=()=>S.mockAI&&S.mockAI.img&&S.mockAI.key===mockKey();
+function aiCanvas(){if(!aiOk())return null;if(aiImgSrc!==S.mockAI.img){aiImgSrc=S.mockAI.img;aiImg.onload=()=>draw();aiImg.src=S.mockAI.img}return aiImg.complete&&aiImg.naturalWidth?aiImg:null}
+function aiDetalle(){const vs=mockViews();return vs.map(v=>{const a=ARTS.find(x=>x.cod===v.a.art);const b=S.bords[0]||{};return(a?a.n:v.a.art)+' color '+(v.a.color||'blanco')+(v.back?' vista de espalda':'')+(b.pos?' logo en '+b.pos:'')+(num(b.ancho)?' '+b.ancho+' x '+(b.alto||b.ancho)+' cm':'')}).join('; ').replace(/[^\p{L}\p{N} ,.:;#()\/-]/gu,'').slice(0,200)}
+async function aiGo(){if(aiBusy)return;const s=mockStrip();if(!s){toast('Primero elige la prenda y sube el logo');return}if(!S.img&&!S.dst){toast('Sube el logo del cliente o un DST');return}
+  aiBusy=true;const btn=$('#aiGo');btn.disabled=true;btn.textContent='✨ Generando… (10 a 40 s)';$('#aiSt').textContent='La IA está fotografiando la prenda con el logo bordado.';
+  try{const c=document.createElement('canvas'),k=Math.min(1,1536/s.width);c.width=Math.round(s.width*k);c.height=Math.round(s.height*k);const g=c.getContext('2d');g.fillStyle='#e9eaee';g.fillRect(0,0,c.width,c.height);g.drawImage(s,0,0,c.width,c.height);
+    const data=c.toDataURL('image/jpeg',.9).split(',')[1];
+    const r=await fetch(IA_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:IA_KEY,Authorization:'Bearer '+IA_KEY},body:JSON.stringify({tipo:'mockup_orden',image:data,mime:'image/jpeg',detalle:aiDetalle()})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.image){const m=d.code==='no_key'?'Falta guardar tu clave de Gemini en el servidor de BordaLink (desde tu asistente Link).':d.code==='limite'?'Ya se usaron todos los mockups con IA de hoy. Intenta mañana.':d.code==='pausa'?'La IA de imágenes está en pausa en tu panel.':/billing|quota|exhausted|429|free tier|limit: 0/i.test(d.detalle||'')?'Google no dejó generar la imagen: activa la facturación (o tus créditos de Google AI Pro) en AI Studio.':(d.error||'No se pudo generar')+'. Intenta de nuevo.';throw new Error(m)}
+    // guardar comprimido
+    const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:'+(d.mime||'image/png')+';base64,'+d.image});
+    const o=document.createElement('canvas'),kk=Math.min(1,1400/Math.max(im.width,im.height));o.width=Math.round(im.width*kk);o.height=Math.round(im.height*kk);o.getContext('2d').drawImage(im,0,0,o.width,o.height);
+    S.mockAI={img:o.toDataURL('image/jpeg',.86),key:mockKey(),t:Date.now()};aiView=true;$('#aiSt').textContent='Listo. Este mockup sale en la hoja.';queue()}
+  catch(e){$('#aiSt').textContent='⚠️ '+e.message}
+  finally{aiBusy=false;btn.disabled=false;paintAi()}}
+function paintAi(){const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has;const ok=aiOk();btn.textContent=ok?'✨ Generar otra versión':'✨ Mockup hiperrealista con IA';
+  const dr=$('#aiDraw');dr.hidden=!ok;dr.textContent=aiView?'Ver boceto':'Ver foto con IA';
+  if(S.mockAI&&S.mockAI.img&&!ok&&has&&!aiBusy)$('#aiSt').textContent='Cambiaste la prenda, el color o el logo: vuelve a generar el mockup con IA.'}
+$('#aiGo').onclick=aiGo;
+$('#aiDraw').onclick=()=>{aiView=!aiView;draw()};
 /* ---------- app instalable en la PC (solo en bordalink.github.io) ---------- */
 let instEv=null;const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!isApp)$('#bInstall').hidden=false});
