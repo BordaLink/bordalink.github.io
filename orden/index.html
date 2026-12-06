@@ -159,6 +159,14 @@ body.locked{overflow:hidden}
 
 <div class="wrap">
 <form id="f" autocomplete="off">
+  <fieldset><legend>Logo que quiere bordar el cliente</legend>
+    <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
+    <div class="mkprev" id="mkprev"></div>
+    <p class="note" id="mknote"></p>
+    <button type="button" class="add" id="delImg">Quitar logo</button>
+  </fieldset>
+
   <fieldset><legend>Datos de la orden</legend>
     <div class="g">
       <label>Atiende<input data-k="atiende" list="dlAt"></label>
@@ -201,14 +209,6 @@ body.locked{overflow:hidden}
     <div id="bords"></div>
     <button type="button" class="add" id="addB">+ Agregar bordado</button>
     <p class="calc" id="bTot"></p>
-  </fieldset>
-
-  <fieldset><legend>Logo y mockup</legend>
-    <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
-    <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
-    <div class="mkprev" id="mkprev"></div>
-    <p class="note" id="mknote"></p>
-    <button type="button" class="add" id="delImg">Quitar logo</button>
   </fieldset>
 
   <fieldset><legend>Observaciones</legend>
