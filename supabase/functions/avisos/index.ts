@@ -1,6 +1,7 @@
 // Avisos del asistente de BordaLink con el celular bloqueado (Web Push).
 // Lo llama pg_cron cada minuto con el encabezado x-avisos-token.
 // El asistente también lo llama con la sesión del usuario y {"prueba":true} para mandar un aviso de prueba.
+// La Orden de trabajo (modo vigilancia de la PC) lo llama con la sesión y {"alerta":{"motivo","equipo","foto"}}.
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -66,10 +67,10 @@ function avisosDe(J: any, NEG: any, cola: any[], tz: number, ahora: number, nomb
   return out;
 }
 
-async function mandar(subs: Sub[], a: { title: string; body: string; tag?: string }) {
+async function mandar(subs: Sub[], a: { title: string; body: string; tag?: string }, url = "./asistente/") {
   let ok = 0;
   for (const s of subs) {
-    try { await webpush.sendNotification(s.sub, JSON.stringify({ ...a, url: "./asistente/" }), { TTL: 3600, urgency: "high" }); ok++; }
+    try { await webpush.sendNotification(s.sub, JSON.stringify({ ...a, url }), { TTL: 3600, urgency: "high" }); ok++; }
     catch (e: any) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await sb.from("push_subs").delete().eq("endpoint", s.endpoint); else console.error("push", e && e.statusCode, e && e.body); }
   }
   return ok;
@@ -87,6 +88,20 @@ Deno.serve(async (req) => {
       if (!u || !u.user) return json({ error: "sin sesión" }, 401);
       const { data: subs } = await sb.from("push_subs").select("*").eq("owner", u.user.id);
       const n = await mandar((subs || []) as Sub[], { title: body.nombre || "Asistente", body: "Así te voy a avisar aunque tengas el celular bloqueado.", tag: "prueba" });
+      return json({ enviados: n, aparatos: (subs || []).length });
+    }
+    // alerta de intento de acceso desde la PC del taller (Orden de trabajo en modo vigilancia)
+    if (body && body.alerta) {
+      const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: u } = await sb.auth.getUser(tok);
+      if (!u || !u.user) return json({ error: "sin sesión" }, 401);
+      const a = body.alerta || {};
+      const motivo = String(a.motivo || "Intento de acceso").slice(0, 300);
+      const equipo = String(a.equipo || "PC del taller").slice(0, 80);
+      const foto = typeof a.foto === "string" && a.foto.startsWith("data:image/") && a.foto.length < 400000 ? a.foto : null;
+      await sb.from("orden_alertas").insert({ owner: u.user.id, motivo, equipo, foto });
+      const { data: subs } = await sb.from("push_subs").select("*").eq("owner", u.user.id);
+      const n = await mandar((subs || []) as Sub[], { title: "⚠️ Alerta: " + equipo, body: motivo + (foto ? " Se tomó una foto." : ""), tag: "alerta-" + Date.now() }, "./orden/");
       return json({ enviados: n, aparatos: (subs || []).length });
     }
     if (req.headers.get("x-avisos-token") !== c.avisos_token) return json({ error: "no autorizado" }, 401);
