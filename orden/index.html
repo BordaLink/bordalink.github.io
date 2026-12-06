@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0620">
+<link rel="icon" type="image/png" href="orden-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Orden de trabajo BordaLink</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
@@ -104,6 +108,7 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
   <div class="acts">
     <button type="button" class="pri" id="bPdf">Descargar PDF</button>
     <button type="button" class="sec" id="bPng">Imagen PNG</button>
+    <button type="button" class="pri" id="bInstall" hidden>⬇ Instalar en mi PC</button>
     <button type="button" class="sec" id="bPrint" hidden>Imprimir</button>
     <button type="button" class="sec" id="bNew">Nueva orden</button>
   </div>
@@ -574,6 +579,13 @@ function paintMock(){const box=$('#mkprev');if(!box)return;const s=mockStrip();i
   let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
+
+/* ---------- app instalable en la PC (solo en bordalink.github.io) ---------- */
+let instEv=null;const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!isApp)$('#bInstall').hidden=false});
+$('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted')toast('Instalando… búscala en tu escritorio')}catch(e){}instEv=null;$('#bInstall').hidden=true};
+window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('Listo: ya quedó instalada en tu PC')});
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- inicio ---------- */
 $('#dlCod').innerHTML=ARTS.map(a=>'<option value="'+a.cod+'">'+a.n+'</option>').join('');
 fillSimple();renderRows();renderBords();loadUp();
