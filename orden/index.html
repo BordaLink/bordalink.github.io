@@ -809,7 +809,7 @@ async function aiGo(){if(aiBusy)return;const s=mockStrip();if(!s){toast('Primero
     const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src='data:'+(d.mime||'image/png')+';base64,'+d.image});
     const o=document.createElement('canvas'),kk=Math.min(1,1400/Math.max(im.width,im.height));o.width=Math.round(im.width*kk);o.height=Math.round(im.height*kk);o.getContext('2d').drawImage(im,0,0,o.width,o.height);
     S.mockAI={img:o.toDataURL('image/jpeg',.86),key:mockKey(),t:Date.now()};aiView=true;$('#aiSt').textContent='Listo. Este mockup sale en la hoja.';queue()}
-  catch(e){$('#aiSt').textContent='⚠️ '+e.message}
+  catch(e){const net=/failed to fetch|networkerror|load failed/i.test(e.message||'');$('#aiSt').innerHTML='⚠️ '+(net?(location.hostname.endsWith('github.io')?'No hay conexión con el servidor de IA. Revisa tu internet e intenta de nuevo.':'Dentro de Claude la IA no puede conectarse. Abre la app en <b>bordalink.github.io/orden</b> para generar el mockup.'):esc(e.message))}
   finally{aiBusy=false;btn.disabled=false;paintAi()}}
 function paintAi(){const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has;const ok=aiOk();btn.textContent=ok?'✨ Generar otra versión':'✨ Mockup hiperrealista con IA';
   const dr=$('#aiDraw');dr.hidden=!ok;dr.textContent=aiView?'Ver boceto':'Ver foto con IA';
