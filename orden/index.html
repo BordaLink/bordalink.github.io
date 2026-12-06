@@ -740,7 +740,7 @@ async function token(){let s=ses();if(!s)return null;if(Date.now()>s.exp){try{s=
 
 /* ================= Modo vigilancia: bloqueo con PIN y alertas ================= */
 const VK='bl-orden-vig',AK='bl-orden-alertas';
-const V=Object.assign({idle:5,auto:true,foto:true,salida:true,equipo:'PC del taller',pin:'',salt:''},(()=>{try{return JSON.parse(LSG(VK))||{}}catch(e){return{}}})());
+const V=Object.assign({idle:5,auto:true,alAbrir:true,foto:true,salida:true,equipo:'PC del taller',pin:'',salt:''},(()=>{try{return JSON.parse(LSG(VK))||{}}catch(e){return{}}})());
 const saveV=()=>LSS(VK,JSON.stringify(V));
 async function hashPin(p,salt){const t=salt+':'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=((h<<5)+h+c.charCodeAt(0))|0;return'x'+(h>>>0).toString(16)}}
 const alertas=()=>{try{return JSON.parse(LSG(AK))||[]}catch(e){return[]}};
@@ -778,12 +778,13 @@ document.addEventListener('contextmenu',e=>{if(locked)e.preventDefault()});
 ['pointermove','pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{if(locked){clock();return}if(V.auto&&V.pin&&Date.now()-lastAct>V.idle*60000)lock(false)},1000);
 $('#bLock').onclick=()=>lock(true);
+if(V.pin&&V.alAbrir)setTimeout(()=>lock(false),300);
 /* ---------- ventana de ajustes de vigilancia ---------- */
 function openVig(){const s=ses();const al=alertas();
   $('#vigBody').innerHTML=
    '<div class="vsec"><h4>🔑 PIN para desbloquear</h4><p class="note">'+(V.pin?'Ya tienes un PIN. Escribe uno nuevo solo si lo quieres cambiar.':'Pon un PIN de 4 a 8 números. Sin PIN no se puede bloquear.')+'</p><div class="g"><label>PIN nuevo<input type="password" inputmode="numeric" maxlength="8" id="vPin1" autocomplete="new-password"></label><label>Repítelo<input type="password" inputmode="numeric" maxlength="8" id="vPin2" autocomplete="new-password"></label></div></div>'
   +'<div class="vsec"><h4>🖥️ Protector de pantalla</h4><label class="chk"><input type="checkbox" id="vAuto"'+(V.auto?' checked':'')+'> Bloquear solo cuando no haya actividad</label><label style="margin-top:10px">Minutos sin actividad<input type="number" min="1" max="120" id="vIdle" value="'+V.idle+'"></label><label style="margin-top:10px">Nombre de esta computadora<input id="vEq" value="'+esc(V.equipo)+'"></label></div>'
-  +'<div class="vsec"><h4>🚨 Alertas</h4><label class="chk"><input type="checkbox" id="vSal"'+(V.salida?' checked':'')+'> Avisar si alguien sale de la pantalla de bloqueo (cambia de ventana, minimiza o intenta cerrar)</label><label class="chk" style="margin-top:8px"><input type="checkbox" id="vFoto"'+(V.foto?' checked':'')+'> Tomar foto con la cámara de la PC cuando haya un intento</label><p class="note">Siempre avisa cuando ponen mal el PIN 3 veces.</p>'
+  +'<div class="vsec"><h4>🚀 Al prender la PC</h4><label class="chk"><input type="checkbox" id="vAbrir"'+(V.alAbrir?' checked':'')+'> Abrir ya bloqueada (pide el PIN en cuanto se abre la app)</label><p class="note">Para que se abra sola al encender Windows, usa el archivo de inicio que te mandé en el chat.</p></div>'+'<div class="vsec"><h4>🚨 Alertas</h4><label class="chk"><input type="checkbox" id="vSal"'+(V.salida?' checked':'')+'> Avisar si alguien sale de la pantalla de bloqueo (cambia de ventana, minimiza o intenta cerrar)</label><label class="chk" style="margin-top:8px"><input type="checkbox" id="vFoto"'+(V.foto?' checked':'')+'> Tomar foto con la cámara de la PC cuando haya un intento</label><p class="note">Siempre avisa cuando ponen mal el PIN 3 veces.</p>'
    +(s?'<p class="okline">✅ Avisos al celular con la cuenta <b>'+esc(s.email||'')+'</b>. Llegan a los celulares donde activaste los avisos en tu asistente Link.</p><button type="button" class="sec" id="vTest">Mandar alerta de prueba</button> <button type="button" class="sec" id="vOut">Cerrar sesión</button>'
       :'<p class="note">Para que la alerta llegue a tu celular, entra con tu cuenta de BordaLink (la misma del asistente):</p><div class="g"><label>Correo<input type="email" id="vMail" autocomplete="username"></label><label>Contraseña<input type="password" id="vPass" autocomplete="current-password"></label></div><button type="button" class="pri" id="vLogin" style="margin-top:10px">Entrar</button>')+'</div>'
   +'<div class="vsec"><h4>📋 Historial de alertas</h4>'+(al.length?'<button type="button" class="sec" id="vVer">Ver '+al.length+' alerta'+(al.length===1?'':'s')+'</button>':'<p class="note">Sin alertas.</p>')+'</div>';
@@ -792,7 +793,7 @@ $('#bVig').onclick=openVig;
 $('#vigClose').onclick=()=>{$('#vigModal').hidden=true};
 $('#vigSave').onclick=async()=>{const p1=$('#vPin1').value.trim(),p2=$('#vPin2').value.trim();
   if(p1||p2){if(!/^\d{4,8}$/.test(p1)){toast('El PIN debe ser de 4 a 8 números');return}if(p1!==p2){toast('Los PIN no coinciden');return}V.salt=Math.random().toString(36).slice(2);V.pin=await hashPin(p1,V.salt);V.len=p1.length}
-  V.auto=$('#vAuto').checked;V.idle=Math.max(1,Math.min(120,parseInt($('#vIdle').value,10)||5));V.equipo=$('#vEq').value.trim()||'PC del taller';V.salida=$('#vSal').checked;V.foto=$('#vFoto').checked;saveV();
+  V.auto=$('#vAuto').checked;V.idle=Math.max(1,Math.min(120,parseInt($('#vIdle').value,10)||5));V.equipo=$('#vEq').value.trim()||'PC del taller';V.salida=$('#vSal').checked;V.foto=$('#vFoto').checked;V.alAbrir=$('#vAbrir').checked;saveV();
   if(V.foto&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({video:true}).then(st=>st.getTracks().forEach(t=>t.stop())).catch(()=>toast('Sin permiso de cámara: las alertas irán sin foto'))}
   $('#vigModal').hidden=true;toast(V.pin?'Vigilancia guardada. Toca 🔒 Bloquear cuando te vayas.':'Guardado')};
 $('#vigBody').addEventListener('click',async e=>{const t=e.target;
