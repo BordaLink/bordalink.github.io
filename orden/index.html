@@ -823,9 +823,15 @@ function paintAi(){const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has
 $('#aiGo').onclick=aiGo;
 $('#aiDraw').onclick=()=>{aiView=!aiView;draw()};
 /* ---------- app instalable en la PC (solo en bordalink.github.io) ---------- */
-let instEv=null;const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let instEv=null;const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const onGH=/github\.io$/.test(location.hostname);
+if(!isApp)$('#bInstall').hidden=false;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!isApp)$('#bInstall').hidden=false});
-$('#bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted')toast('Instalando… búscala en tu escritorio')}catch(e){}instEv=null;$('#bInstall').hidden=true};
+function instHelp(m){let d=$('#instHelp');if(!d){d=document.createElement('div');d.id='instHelp';d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(5,6,15,.82);display:flex;align-items:center;justify-content:center;padding:20px';document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.dataset.x!=null)d.remove()}}
+  d.innerHTML='<div style="max-width:460px;background:#140a33;border:1px solid rgba(168,85,247,.5);border-radius:16px;padding:22px;color:#eee;font:15px/1.5 Inter,sans-serif">'+m+'<button data-x style="margin-top:14px;width:100%;padding:10px;border:0;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:700;cursor:pointer">Entendido</button></div>'}
+$('#bInstall').onclick=async()=>{
+  if(!onGH){instHelp('<b>Para instalarla como app con icono</b><br>Ábrela en Chrome o Edge en esta dirección:<br><br><b style="font-size:18px;color:#c4b5fd">bordalink.github.io/orden</b><br><br>Ahí vuelve a dar clic en <b>⬇ Instalar en mi PC</b>. Desde aquí (Claude) solo se puede crear acceso directo.');try{window.open('https://bordalink.github.io/orden/','_blank')}catch(e){}return}
+  if(instEv){instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted')toast('Instalando… búscala en tu escritorio')}catch(e){}instEv=null;return}
+  instHelp('<b>Instalar en mi PC</b><br><br><b>Chrome:</b> menú <b>⋮</b> → <b>Transmitir, guardar y compartir</b> → <b>Instalar página como app</b>.<br><br><b>Edge:</b> menú <b>⋯</b> → <b>Aplicaciones</b> → <b>Instalar este sitio como aplicación</b>.<br><br>Si ya la habías puesto como acceso directo, primero bórralo: abre <b>chrome://apps</b>, clic derecho en el icono → <b>Quitar de Chrome</b>, recarga esta página y vuelve a intentar.')};
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('Listo: ya quedó instalada en tu PC')});
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- inicio ---------- */
