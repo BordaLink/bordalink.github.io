@@ -142,6 +142,7 @@ body.locked{overflow:hidden}
 
 .aibar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.aibtn{flex:1 1 240px;background:linear-gradient(90deg,#a855f7,#6366f1 55%,#22d3ee)!important}
 .mkprev.isai{background:#e9eaee}
+.mklbl{margin-top:16px!important;font-weight:600;color:#c4b5fd!important}
 </style>
 </head>
 <body>
@@ -177,10 +178,6 @@ body.locked{overflow:hidden}
   <fieldset><legend>2 · Logo que quiere bordar</legend>
     <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
     <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
-    <div class="mkprev" id="mkprev"></div>
-    <p class="note" id="mknote"></p>
-    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
-    <p class="note" id="aiSt"></p>
     <button type="button" class="add" id="delImg">Quitar logo</button>
   </fieldset>
 
@@ -188,6 +185,11 @@ body.locked{overflow:hidden}
     <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
     <div id="rows"></div>
     <button type="button" class="add" id="addR">+ Agregar renglón</button>
+    <p class="note mklbl">Simulación de la prenda con el logo:</p>
+    <div class="mkprev" id="mkprev"></div>
+    <p class="note" id="mknote"></p>
+    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
+    <p class="note" id="aiSt"></p>
   </fieldset>
 
   <fieldset class="dstfs"><legend>4 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
@@ -642,7 +644,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
-function paintMock(){const box=$('#mkprev');if(!box)return;if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige qué se va a bordar en <b>Prendas</b> y sube el logo: aquí aparece cómo queda.</div>';return}
+function paintMock(){const box=$('#mkprev');if(!box)return;if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
   let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.naturalWidth||s.width;c.height=s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);box.classList.toggle('isai',!!ai);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
