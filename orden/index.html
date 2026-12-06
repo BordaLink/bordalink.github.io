@@ -96,6 +96,8 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 @media print{.bgfx{display:none}body{background:#fff}}
 
 .artsel{font-weight:600}
+.fabH{display:none}@media(max-width:900px){.fabH{display:flex;position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:900;align-items:center;gap:6px;border:0;border-radius:999px;padding:13px 18px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font:700 15px Inter,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.15);cursor:pointer}}
+@media print{.fabH{display:none!important}}
 .mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
@@ -226,7 +228,8 @@ body.locked{overflow:hidden}
   </fieldset>
 </form>
 
-<div class="prev">
+<button type="button" class="fabH" id="fabH">📄 Ver hoja</button>
+<div class="prev" id="hojaPrev">
   <div class="paper"><canvas id="cv" width="2224" height="2870" aria-label="Vista previa de la orden de trabajo"></canvas></div>
   <p class="note" id="dlNote">El PDF sale en tamaño carta, listo para imprimir. Los datos se guardan en este navegador mientras trabajas.</p>
 </div>
@@ -823,6 +826,13 @@ function paintAi(){const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has
 $('#aiGo').onclick=aiGo;
 $('#aiDraw').onclick=()=>{aiView=!aiView;draw()};
 /* ---------- app instalable en la PC (solo en bordalink.github.io) ---------- */
+
+/* celular: botón flotante para brincar entre el formulario y la hoja */
+(function(){const fb=$('#fabH'),hp=$('#hojaPrev');if(!fb||!hp)return;let back=0;
+  const upd=()=>{const r=hp.getBoundingClientRect();const onSheet=r.top<innerHeight*.5;fb.textContent=onSheet?'✏️ Seguir llenando':'📄 Ver hoja';fb.dataset.s=onSheet?1:0};
+  addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd();
+  fb.onclick=()=>{if(fb.dataset.s==='1'){scrollTo({top:back||0,behavior:'smooth'})}else{back=scrollY;hp.scrollIntoView({behavior:'smooth',block:'start'})}};
+  if(matchMedia('(pointer:coarse)').matches){const bi=$('#bInstall');if(bi)bi.textContent='⬇ Instalar app'}})();
 let instEv=null;const isApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const onGH=/github\.io$/.test(location.hostname);
 if(!isApp)$('#bInstall').hidden=false;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!isApp)$('#bInstall').hidden=false});
