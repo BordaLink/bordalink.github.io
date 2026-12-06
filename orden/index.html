@@ -159,7 +159,7 @@ body.locked{overflow:hidden}
 
 <div class="wrap">
 <form id="f" autocomplete="off">
-  <fieldset><legend>Logo que quiere bordar el cliente</legend>
+  <fieldset><legend>1 · Logo que quiere bordar el cliente</legend>
     <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
     <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
     <div class="mkprev" id="mkprev"></div>
@@ -167,7 +167,21 @@ body.locked{overflow:hidden}
     <button type="button" class="add" id="delImg">Quitar logo</button>
   </fieldset>
 
-  <fieldset><legend>Datos de la orden</legend>
+  <fieldset><legend>2 · ¿En qué prenda y cuántas piezas?</legend>
+    <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
+    <div id="rows"></div>
+    <button type="button" class="add" id="addR">+ Agregar renglón</button>
+  </fieldset>
+
+  <fieldset class="dstfs"><legend>3 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
+
+  <fieldset><legend>4 · Posición y tamaño de cada bordado</legend>
+    <div id="bords"></div>
+    <button type="button" class="add" id="addB">+ Agregar bordado</button>
+    <p class="calc" id="bTot"></p>
+  </fieldset>
+
+  <fieldset><legend>5 · Datos del cliente y entrega</legend>
     <div class="g">
       <label>Atiende<input data-k="atiende" list="dlAt"></label>
       <label>Folio<input data-k="folio" inputmode="numeric"></label>
@@ -180,7 +194,7 @@ body.locked{overflow:hidden}
     </div>
   </fieldset>
 
-  <fieldset><legend>Servicio y contacto</legend>
+  <fieldset><legend>6 · Servicio y contacto</legend>
     <div class="g">
       <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
       <label class="chk"><input type="checkbox" data-k="sDtf"> DTF plotter textil</label>
@@ -189,7 +203,7 @@ body.locked{overflow:hidden}
     </div>
   </fieldset>
 
-  <fieldset><legend>Tipo de documento</legend>
+  <fieldset><legend>7 · Pedido o cotización</legend>
     <div class="seg">
       <label class="chk"><input type="radio" name="modo" value="pedido" data-k="modo"> Pedido</label>
       <label class="chk"><input type="radio" name="modo" value="cotizacion" data-k="modo"> Cotización con opciones</label>
@@ -197,21 +211,7 @@ body.locked{overflow:hidden}
     <p class="note" style="margin-top:8px">En cotización, cada renglón es una opción y el total se calcula por opción.</p>
   </fieldset>
 
-  <fieldset><legend>¿Qué se va a bordar? · Prendas</legend>
-    <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
-    <div id="rows"></div>
-    <button type="button" class="add" id="addR">+ Agregar renglón</button>
-  </fieldset>
-
-  <fieldset class="dstfs"><legend>🧵 Archivo de bordado (DST)</legend><div id="dstbox"></div></fieldset>
-
-  <fieldset><legend>Bordados por pieza</legend>
-    <div id="bords"></div>
-    <button type="button" class="add" id="addB">+ Agregar bordado</button>
-    <p class="calc" id="bTot"></p>
-  </fieldset>
-
-  <fieldset><legend>Observaciones</legend>
+  <fieldset><legend>8 · Observaciones</legend>
     <label class="chk"><input type="checkbox" data-k="autoObs"> Escribir el desglose de precios automáticamente</label>
     <label style="margin-top:10px">Notas adicionales<textarea data-k="obs"></textarea></label>
     <p class="note" id="obsWarn"></p>
