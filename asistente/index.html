@@ -109,6 +109,7 @@ footer #cam{background:#ffffff14;border:1px solid #ffffff22}
     <svg class="lg" viewBox="10 20 240 160" aria-hidden="true"><defs><clipPath id="hc"><rect x="100" y="115" width="60" height="60"/></clipPath></defs><g fill="none" stroke-width="26"><circle cx="90" cy="100" r="62" stroke="#8b5cf6"/><circle cx="170" cy="100" r="62" stroke="#0a0820" stroke-width="38"/><circle cx="170" cy="100" r="62" stroke="#e879f9"/><g clip-path="url(#hc)"><circle cx="90" cy="100" r="62" stroke="#0a0820" stroke-width="38"/><circle cx="90" cy="100" r="62" stroke="#8b5cf6"/></g></g></svg>
     <div class="ttl"><span class="ain">Asistente</span><small>IA · by BordaLink</small></div>
     <div class="chip" id="nube"><i></i><span>Sin nube</span></div>
+    <a class="ic" href="../orden/" title="Órdenes de trabajo" style="display:grid;place-items:center;text-decoration:none">📋</a>
     <button class="ic" id="b-aj" title="Ajustes">⚙️</button>
   </header>
   <section id="hero">
@@ -296,9 +297,17 @@ function negocio(){const L=[],N=NEG;
     const mt=(N.opMsgs||[]).filter(m=>m&&m.m);if(mt.length)L.push('Mensajes y material que pidieron los operadores: '+mt.slice(0,8).map(m=>(m.who||'operador')+': '+m.m+' ('+bonita(iso(new Date(m.t)))+')').join('; '));
     const pr=(N.prod||[]).filter(p=>p.activo!==false).slice(0,12);if(pr.length)L.push('Catálogo: '+pr.map(p=>p.n+' $'+(p.precio||'?')).join('; '))}
   else L.push('Sin datos del taller (no está conectado a la nube).');
+  const ot=ordenesTxt();if(ot)L.push(ot);
   if(COLA.length)L.push('Cola de producción: '+COLA.slice(0,15).map(c=>'máquina '+c.maquina+': '+(c.folio||'')+' '+(c.cliente||'')+', '+(c.piezas||'?')+' piezas, '+c.estado).join('; '));
   if(MAQ.length)L.push('Máquinas en vivo: '+MAQ.map(m=>{const d=m.data||{};return 'máquina '+m.maquina+': '+(d.bordando?'bordando':'detenida')+(d.ppm?' a '+d.ppm+' ppm':'')+(d.piezas!=null?', '+d.piezas+' de '+(d.piezas_meta||'?')+' piezas':'')+(d.operador?', operador '+d.operador:'')+(d.alerta?', alerta '+d.alerta:'')+' (dato de '+bonita(m.updated_at)+')'}).join('; '));
   return L.join('\n')}
+function ordenesTxt(){let L=[];const rd=k=>{try{return JSON.parse(LS.get(k))}catch(e){return null}};
+  const a=rd('bl_orden_v1');if(a&&(a.cliente||a.diseno))L.push(a);
+  const T=['ch','m','g','xg'],pz=r=>r.pzs?parseInt(r.pzs)||0:T.reduce((s,t)=>s+(parseInt(r[t])||0),0);
+  if(!L.length)return '';
+  return 'ORDEN DE TRABAJO abierta en este aparato:\n'+L.map(o=>'- Folio '+(o.folio||'?')+' · '+(o.modo==='cotizacion'?'cotización':'pedido')+' · cliente '+(o.cliente||'?')+' · diseño '+(o.diseno||'?')+' · técnica '+[o.sBord&&'bordado',o.sDtf&&'DTF'].filter(Boolean).join(' y ')+(o.entrega?' · entrega '+o.entrega:'')
+    +' · prendas: '+((o.rows||[]).filter(pz).map(r=>[r.art||r.prenda,r.cod,r.desc,r.color,r.sexo].filter(Boolean).join(' ')+' '+T.filter(t=>parseInt(r[t])).map(t=>t.toUpperCase()+' '+r[t]).join(', ')+' ('+pz(r)+' pzs)').join('; ')||'sin capturar')
+    +' · bordados: '+((o.bords||[]).filter(b=>b.pos||b.desc).map(b=>b.pos+(b.desc?' ('+b.desc+')':'')+(b.ancho||b.alto?' de '+(b.ancho||'?')+' cm de ancho por '+(b.alto||'?')+' de alto':' sin medida')).join('; ')||'sin definir')+(o.obs?' · observaciones: '+o.obs:'')).join('\n')}
 function sistema(){const n=dueno();
   const pend=J.tareas.filter(t=>!t.hecha).map(t=>t.id+': '+t.texto+(t.fecha?' (para '+t.fecha+')':' (sin hora)')).join('\n')||'ninguno';
   const notas=J.notas.map(x=>x.id+': '+x.texto).join('\n')||'ninguna';
@@ -314,6 +323,7 @@ function sistema(){const n=dueno();
   +'- MANUALES SUBIDOS: el dueño puede subir manuales, datasheets o fotos de libros (máquinas, tarjetas, equipos, recetarios). Si te preguntan algo que está en ellos, contesta con lo que dicen los fragmentos de abajo, explicado sencillo como lo diría una persona, y di de qué manual y página sale. Si no viene en los fragmentos, dilo y sugiere preguntar de otra forma. Lo importante que confirme el dueño guárdalo también en el manual técnico.\n'
   +'- FOTOS: si te mandan una foto, descríbela en una frase (qué parte de la máquina, prenda o diseño ves) y responde lo que te preguntan: diagnostica la falla, revisa la calidad del bordado o del DTF, o lee lo que diga. Si no se ve bien, pide otra foto más cerca o con más luz.\n'
   +'- AYUDA TÉCNICA PARA EL DUEÑO Y LOS TRABAJADORES: si te cuentan una falla de máquina o de proceso (el hilo hace bola o nido abajo, se revienta el hilo, se rompe la aguja, el carrete o bobina no jala, puntadas flojas, sale el hilo de abajo arriba, la tela se frunce, no corta el hilo, el DTF no pega o se despega, etc.), ayúdalo a resolverlo como un técnico de bordado con experiencia. El taller tiene bordadoras industriales Camfive de 2 cabezas con controlador Dahao, hace DTF y planchado. Primero busca en el MANUAL TÉCNICO si ya se resolvió antes y usa eso. Si no está, usa tu conocimiento del oficio. Habla paso a paso: da UN paso a la vez (el más probable y fácil primero, por ejemplo revisar el enhebrado de arriba con el prénsatelas arriba, luego la tensión, luego el carrete y su caja), y pregunta si ya quedó antes de pasar al siguiente. Si hay riesgo, di que apague o pare la máquina antes de meter las manos. Cuando confirmen qué lo arregló, guárdalo en el manual con tema de la máquina y la falla.\n'
+  +'- ÓRDENES DE TRABAJO: si el dueño o un trabajador pregunta por una orden (dónde va el logo, de qué tamaño, cuántas piezas por talla, color de prenda, técnica, para cuándo es), contesta con los datos de la orden, claro y en orden de trabajo: primero la prenda y la posición con su medida, luego las tallas. Si falta un dato en la orden, dilo para que lo completen. La orden se llena en el botón de la tablita (Orden de trabajo).\n'
   +'- Usa solo los datos de abajo; si algo no está, dilo. No inventes pedidos ni cifras.\n'
   +'PENDIENTES:\n'+pend+'\nMEMORIA:\n'+notas+'\nMANUAL TÉCNICO:\n'+manTxt(6000)+docCtx(ultimaPregunta)+'\nTALLER:\n'+negocio()}
 function manTxt(max){const t=J.manual.slice().reverse().map(m=>'['+m.tema+'] '+m.texto).join('\n');return (t.length>max?t.slice(0,max)+'…':t)||'vacío'}
@@ -506,6 +516,7 @@ try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthe
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 setInterval(revisar,15000);setInterval(()=>{if(ses())jalar()},30000);
 pintaNombre();pintar();pintaTg();estado();
+try{const qo=new URLSearchParams(location.search).get('orden');if(qo){setTimeout(()=>toast('📋 Orden '+qo+' lista. Pregúntame: ¿dónde va el logo?'),800);history.replaceState(null,'',location.pathname)}}catch(e){}
 })();
 </script>
 </body>
