@@ -96,6 +96,7 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 @media print{.bgfx{display:none}body{background:#fff}}
 
 .artsel{font-weight:600}
+.mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
 .mkempty{color:#5a6382;font-size:14px;padding:22px;text-align:center}
@@ -186,6 +187,7 @@ body.locked{overflow:hidden}
     <div id="rows"></div>
     <button type="button" class="add" id="addR">+ Agregar renglón</button>
     <p class="note mklbl">Simulación de la prenda con el logo:</p>
+    <div class="mktabs" id="mktabs" hidden></div>
     <div class="mkprev" id="mkprev"></div>
     <p class="note" id="mknote"></p>
     <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
@@ -284,7 +286,7 @@ const sample=()=>({atiende:'',folio:'1',fecha:'2026-11-28',entrega:'2026-12-05',
 
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
-if(!S||!Array.isArray(S.rows))S=sample();
+if(!S||!Array.isArray(S.rows))S={...sample(),folio:'1',fecha:today(),entrega:'',cliente:'',tel:'',sinTel:false,diseno:'',modo:'pedido',bords:[blankB()],rows:[blankRow()]};
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -620,12 +622,16 @@ function logoCanvas(){if(S.dst){const dc=dstCanvas();if(dc){logoSrc='dst'+dstI.k
   const d2=g.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){if(d2[(y*c.width+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1>x0&&y1>y0){const t=document.createElement('canvas');t.width=x1-x0+1;t.height=y1-y0+1;t.getContext('2d').drawImage(c,-x0,-y0);logoCv=t}else logoCv=c;logoSrc=key;return logoCv}
 /* arma las vistas: artículo(s) distintos y, si hay bordado en espalda, la vista de atrás */
-function mockViews(){const arts=[];S.rows.forEach(r=>{const a=r.art&&r.art!=='OTRO'?r.art:'';if(a&&!arts.find(x=>x.art===a))arts.push({art:a,color:r.color})});if(!arts.length)return[];
-  const pos=S.bords.map(b=>b.pos);const views=[];
-  const APP=['tee','polo','shirt','jacket'];const mainBack=pos[0]==='Espalda';const anyFront=pos.some(p=>p!=='Espalda');
-  arts.slice(0,3).forEach(a=>{const fam=famOf(a.art),canBack=APP.includes(fam);
-    if(mainBack&&canBack){if(arts.length===1&&pos.length>1&&anyFront)views.push({a,back:false});views.push({a,back:true})}
-    else{views.push({a,back:false});if(arts.length===1&&canBack&&pos.includes('Espalda'))views.push({a,back:true})}});return views}
+function mockArts(){const arts=[];S.rows.forEach(r=>{const a=r.art&&r.art!=='OTRO'?r.art:'';if(a&&!arts.find(x=>x.art===a))arts.push({art:a,color:r.color})});return arts}
+function mockViews(){const all=mockArts();if(!all.length)return[];const a=all.find(x=>x.art===S.mkArt)||all[0];
+  const pos=S.bords.map(b=>b.pos);const views=[];const fam=famOf(a.art),canBack=['tee','polo','shirt','jacket'].includes(fam);
+  const mainBack=pos[0]==='Espalda';const anyFront=pos.some(p=>p!=='Espalda');
+  if(mainBack&&canBack){if(pos.length>1&&anyFront)views.push({a,back:false});views.push({a,back:true})}
+  else{views.push({a,back:false});if(canBack&&pos.includes('Espalda'))views.push({a,back:true})}return views}
+function mockTabs(){const box=$('#mktabs');if(!box)return;const all=mockArts();if(all.length<2){box.innerHTML='';box.hidden=true;return}
+  const cur=(all.find(x=>x.art===S.mkArt)||all[0]).art;box.hidden=false;
+  box.innerHTML='<span class="mkt-l">Ver en:</span>'+all.map(x=>{const a=ARTS.find(y=>y.cod===x.art);return'<button type="button" class="mkt'+(x.art===cur?' on':'')+'" data-mkart="'+esc(x.art)+'">'+esc(a?a.n:x.art)+'</button>'}).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mkart]');if(!b)return;S.mkArt=b.dataset.mkart;mkCache.key='';try{save()}catch(_){}draw()});
 const mkCache={};
 function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas();const key=[v.a.art,hex,v.back,L?logoSrc:'',S.bords.map(b=>b.pos+b.ancho+b.alto).join('|')].join('~');if(mkCache.key===key)return mkCache.cv;
   const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.lineJoin='round';g.lineCap='round';
@@ -644,7 +650,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
-function paintMock(){const box=$('#mkprev');if(!box)return;if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
+function paintMock(){const box=$('#mkprev');if(!box)return;mockTabs();if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
   let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.naturalWidth||s.width;c.height=s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);box.classList.toggle('isai',!!ai);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
