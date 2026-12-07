@@ -113,6 +113,7 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 .lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lchip{border:1px solid rgba(168,85,247,.5);background:transparent;color:inherit;border-radius:999px;padding:7px 13px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px}.lchip.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}.lchip.rec::after{content:" ★";color:#fde68a}
 .lwarn{margin:8px 0 0;font-size:13px;color:#fde68a;background:rgba(253,230,138,.08);border-left:3px solid #f59e0b;padding:7px 10px;border-radius:8px}.lok{margin:8px 0 0;font-size:12.5px;color:#86efac}
 .lset{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}.lset label{font-size:12.5px}.lset .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid #0006}
+.vidprev{width:100%;max-height:62vh;border-radius:14px;background:#000;display:block}.vidbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.vidbar button{flex:1;min-width:130px}.vidprog{height:8px;border-radius:99px;background:#1b1d3a;overflow:hidden;margin:12px 0}.vidprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#22d3ee);transition:width .1s linear}
 .mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
@@ -264,6 +265,7 @@ body.locked{overflow:hidden}
 <div class="modal" id="dirModal" hidden><div class="mbox wide"><div class="mhead"><b id="dirTitle">📂 Carpeta</b><button type="button" class="x" id="dirClose" aria-label="Cerrar">✕</button></div>
   <div class="mtools"><input id="dirQ" placeholder="Buscar archivo…"><button type="button" class="sec" id="dirOther">Otra carpeta</button></div><p class="note" id="dirCount"></p><div class="dirlist" id="dirList"></div></div></div>
 <div class="modal" id="vigModal" hidden><div class="mbox"><div class="mhead"><b>🛡️ Vigilancia de esta PC</b><button type="button" class="x" id="vigClose" aria-label="Cerrar">✕</button></div><div id="vigBody"></div><div class="mfoot"><button type="button" class="pri" id="vigSave">Guardar</button></div></div></div>
+<div class="modal" id="vidModal" hidden><div class="mbox"><div class="mhead"><b>🎬 Video para el cliente</b><button type="button" class="x" id="vidClose" aria-label="Cerrar">✕</button></div><div id="vidBody"></div></div></div>
 <div class="modal" id="catModal" hidden><div class="mbox wide"><div class="mhead"><b>📚 Fotos del catálogo</b><button type="button" class="x" id="catClose" aria-label="Cerrar">✕</button></div><p class="note" id="catNote"></p><input id="catQ" placeholder="Buscar prenda o código…" style="width:100%;margin:6px 0 4px"><div id="catList"></div></div></div>
 <div class="modal" id="otModal" hidden><div class="mbox wide"><div class="mhead"><b>☁️ Órdenes guardadas</b><button type="button" class="x" id="otClose" aria-label="Cerrar">✕</button></div><div id="otBody"></div></div></div>
 <div class="modal" id="alModal" hidden><div class="mbox wide"><div class="mhead"><b id="alTitle">Alertas</b><button type="button" class="x" id="alClose" aria-label="Cerrar">✕</button></div><div class="allist" id="alList"></div><div class="mfoot"><button type="button" class="sec" id="alClear">Borrar historial</button></div></div></div>
@@ -671,7 +673,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
       if(k>0&&!b.desc&&!num(b.ancho))return;const pt=info.pts[b.pos]||info.pts['Frente']||info.pts['Pecho centro'];if(!pt)return;
       const asp=L.height/L.width;let w=num(b.ancho)?num(b.ancho)*info.pxcm:pt[2];w=Math.min(w,pt[2]*1.25);let h=w*asp;if(num(b.alto)&&num(b.ancho))h=num(b.alto)*info.pxcm;if(h>pt[2]*1.2){h=pt[2]*1.2;w=h/asp}
       if(k>0&&b.desc&&b.desc!=='')return; // solo el logo principal; los demás bordados se marcan abajo
-      g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=3;g.shadowOffsetY=1.5;g.drawImage(L,pt[0]-w/2,pt[1]-h/2,w,h);g.restore();
+      g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=3;g.shadowOffsetY=1.5;g.drawImage(L,pt[0]-w/2,pt[1]-h/2,w,h);g.restore();if(!c._lp)c._lp=[pt[0],pt[1],w,h];
       g.save();g.globalAlpha=.10;g.globalCompositeOperation='multiply';g.drawImage(L,pt[0]-w/2,pt[1]-h/2,w,h);g.restore()});
     // marcas para los otros bordados (sin imagen propia)
     bs.forEach((b,k)=>{if(k===0||!(b.desc||num(b.ancho)))return;const isBack=b.pos==='Espalda';if(v.back!==isBack&&['tee','polo','shirt','jacket'].includes(fam))return;const pt=info.pts[b.pos];if(!pt)return;const r=Math.max(16,Math.min(pt[2]*.45,(num(b.ancho)||5)*info.pxcm/2));
@@ -900,10 +902,11 @@ function fotBar(){const box=$('#fotoBar');if(!box)return;const vs=mockViews();if
   const anyPh=vs.some(v=>FOT[fclave(art,v.back)]);
   if(anyPh&&(S.img||S.dst))h+='<span class="fz">Tamaño del logo <button type="button" class="sec" data-fz="-1">−</button><button type="button" class="sec" data-fz="1">+</button></span>';
   h+='<button type="button" class="sec" data-cat>📚 Fotos del catálogo</button>';
+  h+='<button type="button" class="pri" data-vid style="width:100%">🎬 Video de 7 s para el cliente</button>';
   h+=anyPh?((S.img||S.dst)?'<p class="fotohint">Arrastra el logo con el dedo o el mouse para acomodarlo en la foto. Se recuerda para esta prenda.</p>':''):'<p class="fotohint" style="color:#9aa0c8">Sube una foto real de “'+esc(artName(art))+'” y el logo del cliente se pone encima.</p>';
   box.innerHTML=h;$('#mkprev').classList.toggle('drag',anyPh&&!!(S.img||S.dst))}
 $('#fotoBar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.fup)fotPick(t.dataset.fup);else if(t.dataset.fdel)fotDel(t.dataset.fdel);else if(t.hasAttribute('data-cat'))catOpen();
+  if(t.dataset.fup)fotPick(t.dataset.fup);else if(t.dataset.fdel)fotDel(t.dataset.fdel);else if(t.hasAttribute('data-cat'))catOpen();else if(t.hasAttribute('data-vid'))vidPanel();
   else if(t.dataset.fz){const vs=mockViews();vs.forEach(v=>{const f=FOT[fclave(v.a.art,v.back)];if(f){f.aj.s=Math.max(.3,Math.min(3,(f.aj.s||1)*(t.dataset.fz==='1'?1.12:1/1.12)));f.t=Date.now()}});mkCache.key='';draw();fotSaveLocal();vs.forEach(v=>fotUp(fclave(v.a.art,v.back)))}});
 /* arrastrar el logo sobre la foto */
 {let drag=null;const box=$('#mkprev');
@@ -1041,6 +1044,89 @@ function labPrecioHtml(R,pz){const T=tarGet(),L=S.lab||{};const mill=num(L.milla
   return h}
 $('#labBox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.tar)return;const T=tarGet();const k=t.dataset.tar;if(k[0]==='t'&&/^t\d$/.test(k)){T.t=T.t.map(x=>[...x]);T.t[+k.slice(1)][1]=num(t.value)}else T[k]=t.value;tarSet(T);labPaint()});
 $('#labBox').addEventListener('click',e=>{if(e.target.id!=='labUse')return;if(!S.bords.length)S.bords=[blankB()];S.bords[0].precio=e.target.dataset.v;renderBords();queue();toast('Precio del bordado 1: '+money(num(e.target.dataset.v)))});
+
+
+/* ================= Video de 7 segundos para convencer al cliente (se arma aquí mismo, gratis) ================= */
+const VID={blob:null,url:'',name:'',scene:'',bgImg:null};
+const SCENES=[['estudio','📸 Estudio'],['gimnasio','🏋️ Gimnasio'],['escuela','🏫 Escuela'],['taller','🔧 Taller'],['oficina','🏢 Oficina'],['restaurante','🍽️ Restaurante'],['playa','🌴 Hotel / playa'],['clinica','🩺 Clínica'],['obra','🦺 Construcción']];
+function vidPickMime(){const L=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];for(const m of L){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}return''}
+const ease=x=>x<0?0:x>1?1:x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+/* recorta el fondo blanco de las fotos para poner la prenda sobre el escenario */
+function cutout(src){const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.drawImage(src,0,0);const d=g.getImageData(0,0,600,600),p=d.data,N=600*600;
+  const isW=i=>{const o=i*4;if(p[o+3]<20)return true;const r=p[o],gg=p[o+1],b=p[o+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);return mn>232&&mx-mn<18};
+  const m=new Uint8Array(N),st=[];const push=i=>{if(!m[i]&&isW(i)){m[i]=1;st.push(i)}};for(let x=0;x<600;x++){push(x);push(599*600+x)}for(let y=0;y<600;y++){push(y*600);push(y*600+599)}
+  while(st.length){const q=st.pop(),x=q%600,y=(q/600)|0;if(x>0)push(q-1);if(x<599)push(q+1);if(y>0)push(q-600);if(y<599)push(q+600)}
+  for(let i=0;i<N;i++)if(m[i])p[i*4+3]=0;else{const x=i%600,y=(i/600)|0;let n=0;if(x>0&&m[i-1])n++;if(x<599&&m[i+1])n++;if(y>0&&m[i-600])n++;if(y<599&&m[i+600])n++;if(n)p[i*4+3]=Math.round(p[i*4+3]*(1-n*.2))}
+  g.putImageData(d,0,0);c._lp=src._lp;return c}
+function vidFrames(){return mockViews().map(v=>{const src=renderView(v);const c=cutout(src);c._back=v.back;return c})}
+/* escenarios: ambiente desenfocado, como foto con fondo fuera de foco */
+function sceneCanvas(kind,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},C=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()},LG=(y0,y1,stops)=>{const l=g.createLinearGradient(0,y0,0,y1);stops.forEach(([o,cl])=>l.addColorStop(o,cl));return l};
+  if(VID.bgImg){const im=VID.bgImg,s=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s)}
+  else if(kind==='gimnasio'){g.fillStyle=LG(0,H,[[0,'#26272d'],[.7,'#15161a'],[1,'#0c0c0e']]);g.fillRect(0,0,W,H);for(let i=0;i<9;i++){R(60+i*120,380,14,420,'#3a3c44');}for(let i=0;i<14;i++){C(90+(i%7)*150,520+Math.floor(i/7)*170,46,i%3?'#1b1b1f':'#b4232c');C(90+(i%7)*150,520+Math.floor(i/7)*170,12,'#555')}R(0,880,W,H-880,'#101114');for(let i=0;i<6;i++)C(140+i*170,150,60,'rgba(255,240,200,.55)')}
+  else if(kind==='escuela'){g.fillStyle=LG(0,H,[[0,'#f3ead8'],[1,'#e0d2b6']]);g.fillRect(0,0,W,H);R(170,300,740,360,'#2f5d46');R(160,290,760,16,'#8a6a45');R(160,654,760,16,'#8a6a45');for(let i=0;i<3;i++){R(i*360+40,760,280,40,'#b98a55');R(i*360+60,800,24,180,'#6d5134');R(i*360+276,800,24,180,'#6d5134')}R(0,960,W,H-960,'#c8b08a');R(940,120,120,300,'rgba(255,255,255,.75)');R(20,120,120,300,'rgba(255,255,255,.75)')}
+  else if(kind==='taller'){g.fillStyle=LG(0,H,[[0,'#5b5e63'],[1,'#3b3d41']]);g.fillRect(0,0,W,H);R(60,330,420,520,'#c4471d');for(let i=0;i<6;i++)R(70,345+i*84,400,6,'#7d2c12');R(560,300,460,300,'#8d8f93');for(let i=0;i<10;i++)for(let j=0;j<6;j++)C(585+i*44,325+j*48,5,'#5a5c60');R(0,880,W,H-880,'#2c2e31');C(820,170,80,'rgba(255,230,170,.6)');C(260,170,80,'rgba(255,230,170,.6)')}
+  else if(kind==='oficina'){g.fillStyle=LG(0,H,[[0,'#e9eef5'],[1,'#c9d3df']]);g.fillRect(0,0,W,H);for(let i=0;i<4;i++)R(60+i*255,120,220,560,'rgba(190,220,255,.85)');for(let i=0;i<4;i++)R(60+i*255,120,220,10,'#9aa6b4');R(0,700,W,40,'#7a5a3e');R(0,740,W,H-740,'#a9b4c0');C(980,640,90,'#3f7d4b');C(110,640,80,'#3f7d4b')}
+  else if(kind==='restaurante'){g.fillStyle=LG(0,H,[[0,'#3b2416'],[1,'#1e120b']]);g.fillRect(0,0,W,H);for(let i=0;i<5;i++){R(120+i*210,0,4,200,'#222');C(122+i*210,230,46,'rgba(255,190,90,.9)')}R(0,720,W,60,'#6b4228');for(let i=0;i<8;i++)R(i*140,520,110,180,'rgba(120,80,50,.6)');R(0,780,W,H-780,'#2a1a10')}
+  else if(kind==='playa'){g.fillStyle=LG(0,H*.55,[[0,'#5bb8ea'],[1,'#bfe7f7']]);g.fillRect(0,0,W,H*.55);R(0,H*.5,W,H*.14,'#1f8fb8');g.fillStyle=LG(H*.62,H,[[0,'#f0dcb0'],[1,'#d9bf8c']]);g.fillRect(0,H*.62,W,H*.38);C(860,180,70,'rgba(255,250,220,.95)');g.strokeStyle='#4a3a26';g.lineWidth=26;g.beginPath();g.moveTo(140,H*.85);g.quadraticCurveTo(170,500,250,330);g.stroke();for(let k=0;k<6;k++){g.fillStyle='#2e6b33';g.beginPath();g.ellipse(250+Math.cos(k)*90,330+Math.sin(k)*30,120,26,k,0,7);g.fill()}}
+  else if(kind==='clinica'){g.fillStyle=LG(0,H,[[0,'#f4fbfb'],[1,'#d6ebec']]);g.fillRect(0,0,W,H);R(80,200,300,500,'#bfe3e4');R(700,240,300,420,'rgba(160,210,230,.8)');R(0,860,W,H-860,'#c4dfe0');R(470,250,140,40,'#3aa7a6');R(520,200,40,140,'#3aa7a6')}
+  else if(kind==='obra'){g.fillStyle=LG(0,H,[[0,'#cfd6dd'],[1,'#9aa3ab']]);g.fillRect(0,0,W,H);g.strokeStyle='#e0a100';g.lineWidth=18;for(let i=0;i<6;i++){g.beginPath();g.moveTo(80+i*170,250);g.lineTo(80+i*170,820);g.stroke()}for(let j=0;j<4;j++){g.beginPath();g.moveTo(60,280+j*170);g.lineTo(W-60,280+j*170);g.stroke()}R(0,840,W,H-840,'#7c6a55');for(let i=0;i<9;i++)R(i*130,800,65,40,i%2?'#111':'#f2b705')}
+  else{const rg=g.createRadialGradient(W/2,H*.55,80,W/2,H*.55,H*.75);rg.addColorStop(0,'#ffffff');rg.addColorStop(1,'#d9dae6');g.fillStyle=rg;g.fillRect(0,0,W,H);return c}
+  // desenfoque de cámara + viñeta
+  const b=document.createElement('canvas');b.width=W;b.height=H;const bg=b.getContext('2d');bg.filter='blur('+(VID.bgImg?14:22)+'px)';bg.drawImage(c,-30,-30,W+60,H+60);bg.filter='none';
+  const vg=bg.createRadialGradient(W/2,H*.55,H*.25,W/2,H*.55,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');bg.fillStyle=vg;bg.fillRect(0,0,W,H);
+  bg.fillStyle='rgba(255,255,255,.06)';bg.fillRect(0,0,W,H);return b}
+function vidPanel(){const sc=VID.scene||localStorage.getItem('bl-vid-scene')||'estudio';VID.scene=sc;$('#vidModal').hidden=false;
+  $('#vidBody').innerHTML='<p class="note">Elige el escenario según el negocio del cliente:</p><div class="lchips">'+SCENES.map(([k,n])=>'<button type="button" class="lchip'+(!VID.bgImg&&sc===k?' on':'')+'" data-scene="'+k+'">'+n+'</button>').join('')+'<button type="button" class="lchip'+(VID.bgImg?' on':'')+'" id="vidBgPick">📷 Foto del negocio</button></div><input type="file" id="vidBgIn" accept="image/*" hidden><canvas id="vidPrevBg" width="270" height="338" style="display:block;margin:12px auto;border-radius:12px;max-width:60%"></canvas><button type="button" class="pri" id="vidGo" style="width:100%">🎬 Crear video de 7 segundos</button><p class="note">Con <b>📷 Foto del negocio</b> usas una foto real del lugar del cliente (su gimnasio, su escuela…) y se desenfoca como fondo.</p>';
+  vidPrevPaint()}
+function vidPrevPaint(){const c=$('#vidPrevBg');if(!c)return;const g=c.getContext('2d');g.drawImage(sceneCanvas(VID.scene,1080,1350),0,0,270,338);const vs=vidFrames();if(vs[0])g.drawImage(vs[0],20,60,230,230)}
+async function makeVideo(){const views=vidFrames();if(!views.length){toast('Primero elige la prenda en el paso 3');return}
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Este navegador no puede grabar video. Usa Chrome.');return}
+  const mime=vidPickMime();const W=1080,H=1350,FPS=30,DUR=7000;const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const logoB=new Image();logoB.src=document.querySelector('.brand .logo').src;await new Promise(r=>{if(logoB.complete)r();else{logoB.onload=r;logoB.onerror=r}});
+  const LC=logoCanvas();const cli=(S.diseno||S.cliente||'').trim();const art=(()=>{const v=mockViews()[0];const a=v&&ARTS.find(x=>x.cod===v.a.art);return a?a.n:'tu prenda'})();
+  const SC=sceneCanvas(VID.scene,W,H);const dark=VID.scene!=='estudio'&&VID.scene!=='oficina'&&VID.scene!=='clinica'||!!VID.bgImg;
+  const stars=Array.from({length:70},()=>[Math.random()*W,Math.random()*250,Math.random()*1.8+.4,Math.random()*6]);
+  const main=views.find(v=>!v._back)||views[0],back=views.find(v=>v._back&&v!==main);
+  const GS=820,GY=300;
+  function header(t,lh){const hg=g.createLinearGradient(0,0,0,250);hg.addColorStop(0,'rgba(11,6,32,.96)');hg.addColorStop(1,'rgba(29,16,80,.90)');g.fillStyle=hg;g.fillRect(0,0,W,250);stars.forEach(s=>{g.fillStyle='rgba(255,255,255,'+(.35+.35*Math.sin(t*3+s[3]))+')';g.beginPath();g.arc(s[0],s[1],s[2],0,7);g.fill()})}
+  function garment(c,s,cx,cy,sx,alpha,shine){g.save();g.globalAlpha=alpha;g.translate(cx,cy);g.scale(s*sx,s);g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=40;g.shadowOffsetY=24;g.drawImage(c,-300,-300,600,600);g.shadowColor='transparent';
+    if(LC&&c._lp){const[lx,ly,lw,lh]=c._lp;g.drawImage(LC,lx-lw/2-300,ly-lh/2-300,lw,lh)} // logo nítido encima
+    if(shine!==null){const off=document.createElement('canvas');off.width=off.height=600;const o=off.getContext('2d');o.drawImage(c,0,0);o.globalCompositeOperation='source-in';const x=-200+shine*1000;const lg=o.createLinearGradient(x-110,0,x+110,600);lg.addColorStop(0,'rgba(255,255,255,0)');lg.addColorStop(.5,'rgba(255,255,255,.16)');lg.addColorStop(1,'rgba(255,255,255,0)');o.fillStyle=lg;o.fillRect(0,0,600,600);g.globalCompositeOperation='screen';g.drawImage(off,-300,-300,600,600)}
+    g.restore()}
+  function title(txt,y,size,col,a){g.save();g.globalAlpha=a;g.fillStyle=col;g.font='800 '+size+'px Inter,Segoe UI,Arial,sans-serif';g.textAlign='center';g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=8;g.fillText(txt,W/2,y);g.restore()}
+  function frame(ms){const t=ms/1000;const drift=1+.03*t/7;g.drawImage(SC,(W-W*drift)/2,(H-H*drift)/2,W*drift,H*drift);
+    const lp=main._lp||[300,250,120,120];let s=GS/600,cx=W/2,cy=GY+GS/2,sx=1,al=1,sh=null,cur=main;const z=Math.min(3.2,Math.max(1.6,(W*.6)/(lp[2]*GS/600))),S0=GS/600;
+    if(t<1.1){const k=ease(t/1.1);s*=.82+.18*k;al=k;cy+=60*(1-k)}
+    else if(t<3.1){const k=(t-1.1)/2;sx=Math.cos(Math.sin(k*Math.PI*2)*.22);sh=k}
+    else if(t<5.2){const k=ease(Math.min(1,(t-3.1)/.9));s=S0*(1+(z-1)*k);cx=W/2-(lp[0]-300)*s*k;cy=GY+GS/2-(lp[1]-300)*s*k+(H*.55-(GY+GS/2))*k;sh=t>4.0?(t-4.0)/1.2:null}
+    else if(t<6.0){const k=ease((t-5.2)/.8);s=S0*(z-(z-1)*k);const kk=1-k;cx=W/2-(lp[0]-300)*s*kk;cy=GY+GS/2-(lp[1]-300)*s*kk+(H*.55-(GY+GS/2))*kk;if(back&&t>5.6)cur=back}
+    else{cur=back||main;const k=ease((t-6)/1);s*=1-.06*k;cy-=40*k}
+    garment(cur,s,cx,cy,sx,al,sh);
+    header(t);const lw=300,lh=logoB.naturalWidth?lw*logoB.naturalHeight/logoB.naturalWidth:80;if(logoB.naturalWidth)g.drawImage(logoB,(W-lw)/2,34,lw,lh);
+    title(t<5.6?'Así va a quedar tu bordado':'¡Listo para bordar!',lh+92,50,'#ffffff',Math.min(1,t/.6));
+    if(t>3.6&&t<5.3){const k=Math.min(1,(t-3.6)/.4)*Math.min(1,(5.3-t)/.3);g.save();g.globalAlpha=k;g.fillStyle='rgba(11,6,32,.85)';const bw=540,bx=(W-bw)/2,by=H-170;g.beginPath();g.roundRect?g.roundRect(bx,by,bw,74,37):g.rect(bx,by,bw,74);g.fill();g.restore();title('Bordado de alta definición',H-121,32,'#ffffff',k)}
+    if(t>6){const k=ease((t-6)/.6);g.save();g.globalAlpha=k*.94;g.fillStyle='#0b0620';g.fillRect(0,H-210,W,210);g.restore();
+      title(cli?cli.toUpperCase():art.toUpperCase(),H-130,cli.length>22?40:52,'#ffffff',k);title('Bordado profesional · BordaLink · Acapulco',H-70,28,'#c4b5fd',k)}}
+  $('#vidModal').hidden=false;$('#vidBody').innerHTML='<p class="note">Armando el video de 7 segundos… no cierres esta ventana.</p><div class="vidprog"><i id="vidP"></i></div>';
+  frame(0);const stream=cv.captureStream(FPS);let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{videoBitsPerSecond:6e6})}catch(e){rec=new MediaRecorder(stream)}
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise(r=>rec.onstop=r);rec.start(200);const t0=performance.now();
+  await new Promise(res=>{const step=()=>{const ms=performance.now()-t0;frame(Math.min(ms,DUR));const p=$('#vidP');if(p)p.style.width=Math.min(100,ms/DUR*100)+'%';if(ms<DUR)requestAnimationFrame(step);else res()};requestAnimationFrame(step)});
+  rec.stop();await done;stream.getTracks().forEach(x=>x.stop());
+  const type=(rec.mimeType||mime||'video/webm').split(';')[0];const ext=type.includes('mp4')?'mp4':'webm';
+  if(VID.url)URL.revokeObjectURL(VID.url);VID.blob=new Blob(chunks,{type});VID.url=URL.createObjectURL(VID.blob);VID.name='BordaLink-'+(cli||'bordado').replace(/[^\w\-áéíóúñÁÉÍÓÚÑ ]+/g,'').trim().replace(/\s+/g,'-')+'.'+ext;
+  $('#vidBody').innerHTML='<video class="vidprev" src="'+VID.url+'" autoplay loop muted playsinline controls></video><div class="vidbar"><button type="button" class="pri" id="vidShare">📤 Mandar al cliente</button><button type="button" class="sec" id="vidSave">⬇ Guardar video</button><button type="button" class="sec" id="vidAgain">↻ Otro escenario</button></div><p class="note">'+(ext==='webm'?'Formato WebM: WhatsApp en Android lo abre; si algún teléfono no lo reproduce, ábrelo en Chrome.':'Formato MP4, listo para WhatsApp.')+'</p>'}
+$('#vidClose').onclick=()=>{$('#vidModal').hidden=true};
+$('#vidBody').addEventListener('change',e=>{if(e.target.id!=='vidBgIn')return;const f=e.target.files&&e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{VID.bgImg=im;vidPanel()};im.src=fr.result};fr.readAsDataURL(f)});
+$('#vidBody').addEventListener('click',async e=>{const id=e.target.id;const sc=e.target.closest('[data-scene]');
+  if(sc){VID.scene=sc.dataset.scene;VID.bgImg=null;try{localStorage.setItem('bl-vid-scene',VID.scene)}catch(_){}vidPanel();return}
+  if(id==='vidBgPick'){$('#vidBgIn').click();return}
+  if(id==='vidGo'){makeVideo();return}
+  if(id==='vidAgain'){vidPanel();return}
+  if(id==='vidSave'){if(window.BordaApp){const fr=new FileReader();fr.onload=()=>toast(BordaApp.save(String(fr.result).split(',')[1],VID.name,VID.blob.type)||'Guardado');fr.readAsDataURL(VID.blob);return}const a=document.createElement('a');a.href=VID.url;a.download=VID.name;document.body.appendChild(a);a.click();a.remove();return}
+  if(id==='vidShare'){if(window.BordaApp){const fr=new FileReader();fr.onload=()=>BordaApp.share(String(fr.result).split(',')[1],VID.name,VID.blob.type);fr.readAsDataURL(VID.blob);return}
+    try{const f=new File([VID.blob],VID.name,{type:VID.blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Tu bordado',text:'Así va a quedar tu bordado · BordaLink'});return}}catch(er){if(er&&er.name==='AbortError')return}
+    const a=document.createElement('a');a.href=VID.url;a.download=VID.name;document.body.appendChild(a);a.click();a.remove();toast('Se guardó el video: mándalo por WhatsApp desde tus descargas')}});
 
 /* ================= Mockup hiperrealista con IA (Gemini en el servidor de BordaLink) ================= */
 const IA_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co/functions/v1/ia-imagen',IA_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
