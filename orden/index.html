@@ -192,6 +192,7 @@ body.locked{overflow:hidden}
       <label>Teléfono<input data-k="tel" inputmode="tel"></label>
       <label class="chk" style="align-self:end"><input type="checkbox" data-k="sinTel"> Sin teléfono</label>
       <label class="full">Nombre del diseño<input data-k="diseno"></label>
+      <label class="full">Giro del negocio <small style="color:#86efac">(no sale en la hoja · arma el video y el prompt)</small><select data-k="giro"><option value="">— Elige el giro —</option><option value="gimnasio">Gimnasio / entrenador</option><option value="escuela">Escuela / uniformes escolares</option><option value="inmobiliaria">Bienes raíces / inmobiliaria</option><option value="restaurante">Restaurante / cafetería</option><option value="hotel">Hotel / playa / turismo</option><option value="nautico">Náutico / yates / marina</option><option value="aviacion">Aviación / aeropuerto</option><option value="taller">Taller mecánico / industrial</option><option value="oficina">Oficina / corporativo</option><option value="clinica">Clínica / consultorio / farmacia</option><option value="obra">Construcción</option><option value="deporte">Equipo deportivo / liga</option><option value="evento">Evento / boda / XV años</option><option value="tienda">Tienda / comercio</option><option value="seguridad">Seguridad / vigilancia</option><option value="iglesia">Iglesia / asociación</option><option value="gobierno">Gobierno / institución</option></select></label>
     </div>
   </fieldset>
 
@@ -1046,6 +1047,42 @@ $('#labBox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.tar)re
 $('#labBox').addEventListener('click',e=>{if(e.target.id!=='labUse')return;if(!S.bords.length)S.bords=[blankB()];S.bords[0].precio=e.target.dataset.v;renderBords();queue();toast('Precio del bordado 1: '+money(num(e.target.dataset.v)))});
 
 
+
+/* ================= Prompts automáticos según el giro (para foto/video con IA) ================= */
+const GIRO={
+ gimnasio:{sc:'gimnasio',who:'a fit personal trainer',where:'a modern gym with dumbbell racks and moody accent lighting',mood:'energetic, powerful'},
+ escuela:{sc:'escuela',who:'a smiling student',where:'a bright school hallway with lockers and natural window light',mood:'friendly, clean, trustworthy'},
+ inmobiliaria:{sc:'oficina',who:'a confident real estate agent',where:'the entrance of an elegant modern house with a SOLD sign softly blurred in the background',mood:'premium, trustworthy, professional'},
+ restaurante:{sc:'restaurante',who:'a cheerful restaurant staff member',where:'a warm cozy restaurant with wooden tables and hanging pendant lights',mood:'warm, inviting'},
+ hotel:{sc:'playa',who:'a friendly hotel staff member',where:'a beachfront hotel in Acapulco with palm trees and the Pacific ocean softly blurred',mood:'tropical, sunny, welcoming'},
+ nautico:{sc:'playa',who:'a yacht crew member',where:'a luxury marina dock with white yachts in Acapulco bay',mood:'nautical, elegant, sunny'},
+ aviacion:{sc:'taller',who:'an aircraft mechanic',where:'an aviation hangar with a small private jet softly blurred behind',mood:'technical, precise, professional'},
+ taller:{sc:'taller',who:'a mechanic',where:'a clean organized auto repair workshop with tool cabinets',mood:'hardworking, reliable'},
+ oficina:{sc:'oficina',who:'a young professional',where:'a modern bright corporate office with glass walls and plants',mood:'corporate, clean, confident'},
+ clinica:{sc:'clinica',who:'a friendly healthcare professional',where:'a clean modern clinic reception with soft white light',mood:'clean, calm, trustworthy'},
+ obra:{sc:'obra',who:'a construction supervisor',where:'a construction site with scaffolding, safety cones and daylight',mood:'strong, safe, dependable'},
+ deporte:{sc:'gimnasio',who:'an athlete',where:'a sports field at golden hour',mood:'dynamic, team spirit'},
+ evento:{sc:'estudio',who:'a smiling guest',where:'an elegant event venue with warm string lights',mood:'festive, elegant'},
+ tienda:{sc:'oficina',who:'a friendly store employee',where:'a well lit modern retail store',mood:'friendly, professional'},
+ seguridad:{sc:'oficina',who:'a security guard',where:'the lobby of a modern building',mood:'serious, reliable, professional'},
+ iglesia:{sc:'estudio',who:'a smiling community member',where:'a bright community hall',mood:'warm, peaceful'},
+ gobierno:{sc:'oficina',who:'a public servant',where:'a bright institutional building lobby',mood:'formal, trustworthy'}};
+const COL_EN={'negro':'black','blanco':'white','rojo':'red','azul rey':'royal blue','azul marino':'navy blue','marino':'navy blue','azul cielo':'sky blue','azul':'blue','amarillo':'yellow','oro':'gold','dorado':'gold','verde militar':'olive green','verde botella':'bottle green','verde limón':'lime green','verde':'green','naranja':'orange','gris oxford':'charcoal gray','gris jaspe':'heather gray','gris plata':'silver gray','gris':'gray','café':'brown','beige':'beige','arena':'sand','caqui':'khaki','kaki':'khaki','rosa':'pink','fucsia':'fuchsia','morado':'purple','lila':'lilac','vino':'burgundy','guinda':'burgundy','turquesa':'turquoise','coral':'coral','mezclilla':'denim blue'};
+const colEnOf=c=>{const k=String(c||'').toLowerCase().trim();if(!k)return'';if(COL_EN[k])return COL_EN[k];const f=Object.keys(COL_EN).sort((a,b)=>b.length-a.length).find(x=>k.includes(x));return f?COL_EN[f]:k};
+const GARM_EN={tee:'crew-neck t-shirt',polo:'polo shirt',shirt:'button-up work shirt',jacket:'jacket',cap:'baseball cap',visor:'sun visor',bucket:'bucket hat',beanie:'beanie',apron:'apron',towel:'towel',tote:'tote bag',backpack:'backpack',pillow:'pillow',bib:'baby bib',patch:'accessory',pants:'pants',skirt:'skirt'};
+const POS_EN={'Frente':'front center','Pecho izquierdo':'left chest','Pecho derecho':'right chest','Espalda':'upper back','Manga izquierda':'left sleeve','Manga derecha':'right sleeve','Atrás':'back','Costado derecho':'right side','Costado izquierdo':'left side','Visera':'visor'};
+function aiPrompts(){const v=mockViews()[0];const G=GIRO[S.giro]||{who:'a person',where:'a clean professional studio with soft light',mood:'professional'};
+  const art=v?v.a.art:'PLAY-CR',fam=famOf(art),a=ARTS.find(x=>x.cod===art);const colEn=colEnOf(v&&v.a.color);
+  const b=S.bords[0]||{};const pos=POS_EN[b.pos]||'front';const size=num(b.ancho)?num(b.ancho)+' cm wide':'';const garm=GARM_EN[fam]||'garment';
+  const logo='the attached logo, reproduced EXACTLY (same shapes, colors and any text, no changes, no extra text)';
+  const foto='Photorealistic commercial photo, vertical 4:5. '+G.who+' wearing a '+(colEn?colEn+' ':'')+garm+' ('+(a?a.n:art)+') with '+logo+' as a real machine EMBROIDERY on the '+pos+(size?', about '+size:'')+'. Embroidery looks real: satin stitch shine, slight raised texture, thread detail, fabric slightly puckered around it. Setting: '+G.where+', shallow depth of field, background softly blurred. Mood: '+G.mood+'. Natural professional lighting, sharp focus on the embroidered logo, high-end advertising look. No watermarks, no additional logos or text.';
+  const video='7-second vertical 9:16 product video. Start: '+G.who+' wearing a '+(colEn?colEn+' ':'')+garm+' with '+logo+' embroidered on the '+pos+', in '+G.where+'. Camera: slow smooth dolly-in toward the embroidered logo, ending in a close-up where the thread texture and satin shine are clearly visible; subtle natural movement of the person and fabric. Mood: '+G.mood+'. Realistic lighting, shallow depth of field, cinematic, advertising quality. Keep the logo identical in every frame, no extra text, no watermarks.';
+  return{foto,video}}
+function aiBox(){const P=aiPrompts();return'<details style="margin-top:12px"'+(window._aiDet?' open':'')+' ontoggle="window._aiDet=this.open"><summary style="cursor:pointer;color:#c4b5fd;font-weight:600">🤖 Prompts listos para IA (Gemini, Flow, ElevenLabs…)</summary><p class="note">Se arman solos con el giro, la prenda, el color, la posición y el tamaño. Copia y pega, y adjunta el logo del cliente.</p>'+
+  '<label>Foto realista<textarea readonly rows="6" style="width:100%;font-size:12.5px" id="aiPF">'+esc(P.foto)+'</textarea></label><button type="button" class="sec" data-copy="aiPF">📋 Copiar prompt de foto</button>'+
+  '<label style="display:block;margin-top:10px">Video de 7 s<textarea readonly rows="6" style="width:100%;font-size:12.5px" id="aiPV">'+esc(P.video)+'</textarea></label><button type="button" class="sec" data-copy="aiPV">📋 Copiar prompt de video</button></details>'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const ta=document.getElementById(b.dataset.copy);if(!ta)return;try{await navigator.clipboard.writeText(ta.value)}catch(er){ta.select();document.execCommand('copy')}toast('Prompt copiado')});
+
 /* ================= Video de 7 segundos para convencer al cliente (se arma aquí mismo, gratis) ================= */
 const VID={blob:null,url:'',name:'',scene:'',bgImg:null};
 const SCENES=[['estudio','📸 Estudio'],['gimnasio','🏋️ Gimnasio'],['escuela','🏫 Escuela'],['taller','🔧 Taller'],['oficina','🏢 Oficina'],['restaurante','🍽️ Restaurante'],['playa','🌴 Hotel / playa'],['clinica','🩺 Clínica'],['obra','🦺 Construcción']];
@@ -1076,8 +1113,8 @@ function sceneCanvas(kind,W,H){const c=document.createElement('canvas');c.width=
   const b=document.createElement('canvas');b.width=W;b.height=H;const bg=b.getContext('2d');bg.filter='blur('+(VID.bgImg?14:22)+'px)';bg.drawImage(c,-30,-30,W+60,H+60);bg.filter='none';
   const vg=bg.createRadialGradient(W/2,H*.55,H*.25,W/2,H*.55,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');bg.fillStyle=vg;bg.fillRect(0,0,W,H);
   bg.fillStyle='rgba(255,255,255,.06)';bg.fillRect(0,0,W,H);return b}
-function vidPanel(){const sc=VID.scene||localStorage.getItem('bl-vid-scene')||'estudio';VID.scene=sc;$('#vidModal').hidden=false;
-  $('#vidBody').innerHTML='<p class="note">Elige el escenario según el negocio del cliente:</p><div class="lchips">'+SCENES.map(([k,n])=>'<button type="button" class="lchip'+(!VID.bgImg&&sc===k?' on':'')+'" data-scene="'+k+'">'+n+'</button>').join('')+'<button type="button" class="lchip'+(VID.bgImg?' on':'')+'" id="vidBgPick">📷 Foto del negocio</button></div><input type="file" id="vidBgIn" accept="image/*" hidden><canvas id="vidPrevBg" width="270" height="338" style="display:block;margin:12px auto;border-radius:12px;max-width:60%"></canvas><button type="button" class="pri" id="vidGo" style="width:100%">🎬 Crear video de 7 segundos</button><p class="note">Con <b>📷 Foto del negocio</b> usas una foto real del lugar del cliente (su gimnasio, su escuela…) y se desenfoca como fondo.</p>';
+function vidPanel(){const gs=GIRO[S.giro]&&GIRO[S.giro].sc;if(gs&&VID._giro!==S.giro){VID.scene=gs;VID._giro=S.giro;VID.bgImg=null}const sc=VID.scene||localStorage.getItem('bl-vid-scene')||'estudio';VID.scene=sc;$('#vidModal').hidden=false;
+  $('#vidBody').innerHTML='<p class="note">Elige el escenario según el negocio del cliente:</p><div class="lchips">'+SCENES.map(([k,n])=>'<button type="button" class="lchip'+(!VID.bgImg&&sc===k?' on':'')+'" data-scene="'+k+'">'+n+'</button>').join('')+'<button type="button" class="lchip'+(VID.bgImg?' on':'')+'" id="vidBgPick">📷 Foto del negocio</button></div><input type="file" id="vidBgIn" accept="image/*" hidden><canvas id="vidPrevBg" width="270" height="338" style="display:block;margin:12px auto;border-radius:12px;max-width:60%"></canvas><button type="button" class="pri" id="vidGo" style="width:100%">🎬 Crear video de 7 segundos</button><p class="note">Con <b>📷 Foto del negocio</b> usas una foto real del lugar del cliente (su gimnasio, su escuela…) y se desenfoca como fondo.'+(S.giro?'':' Tip: pon el <b>giro del negocio</b> en el paso 1 y el escenario se elige solo.')+'</p>'+aiBox();
   vidPrevPaint()}
 function vidPrevPaint(){const c=$('#vidPrevBg');if(!c)return;const g=c.getContext('2d');g.drawImage(sceneCanvas(VID.scene,1080,1350),0,0,270,338);const vs=vidFrames();if(vs[0])g.drawImage(vs[0],20,60,230,230)}
 async function makeVideo(){const views=vidFrames();if(!views.length){toast('Primero elige la prenda en el paso 3');return}
