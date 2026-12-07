@@ -971,16 +971,18 @@ function labCalc(){const L=S.lab||{};const cmpx=labCm()/Math.max(1,LAB.W);const 
   const rows=LAB.parts.map((p,i)=>{const areaMM=p.area*mmpx*mmpx,perMM=p.per*mmpx,grosor=Math.max(.2,2*areaMM/Math.max(1,perMM)),pieza=p.maxPiece*cmpx,w=(p.box[2]-p.box[0]+1)*cmpx,h=(p.box[3]-p.box[1]+1)*cmpx;
     const largo=areaMM/grosor;const rec=grosor<1.2?'corrido':(grosor<4&&largo>grosor*2?'plumetis':'tatami');
     const st=labState(i);const tipo=st.tipo||rec;const chico=pieza<1;const dens=num(st.dens)||(chico?.30:.35),tire=st.tire!==undefined&&st.tire!==''?num(st.tire):(chico?.30:.35);const hilo=st.hilo||hiloNear(p.rgb)[0];colors.add(hilo);
-    const ref=pieza>=4&&tipo!=='corrido';let pts=0;
-    if(tipo==='tatami'){const A=areaMM+perMM*tire/2;pts=A/(dens*3.5);if(ref)pts+=A/(2.5*3.5)}
-    else if(tipo==='plumetis'){pts=largo/dens*1.04;if(ref)pts+=largo/2}
+    const refAuto=pieza>=4&&tipo!=='corrido'?(tipo==='plumetis'?'plumetis':'tatami'):'no';const refT=st.ref||refAuto;const ref=refT!=='no';let pts=0;
+    const refPts=A=>refT==='tatami'?A/(2.5*3.5):refT==='plumetis'?(tipo==='plumetis'?largo/2:A/(3*3.5)):0;
+    if(tipo==='tatami'){const A=areaMM+perMM*tire/2;pts=A/(dens*3.5)+refPts(A)}
+    else if(tipo==='plumetis'){pts=largo/dens*1.04+refPts(areaMM)}
     else{pts=largo/2.5;if(grosor>2)pts=(perMM/2)/2.5}
     pts=Math.round(pts);total+=pts;
     const warns=[];if(tipo==='plumetis'&&grosor>=4)warns.push('Plumetis no es buena idea aquí: esta parte mide '+grosor.toFixed(1)+' mm de ancho (tu límite es 4 mm) y '+w.toFixed(1)+' × '+h.toFixed(1)+' cm. Se jala y se engancha. Lo ideal es <b>tatami</b>.');
     if(tipo==='tatami'&&grosor<1.5)warns.push('Muy delgado para tatami ('+grosor.toFixed(1)+' mm): mejor <b>plumetis</b> o <b>corrido</b>.');
     if(tipo==='corrido'&&grosor>=2)warns.push('Con corrido solo se marca la orilla: el centro ('+grosor.toFixed(1)+' mm) queda sin bordar.');
     if(tipo==='plumetis'&&largo<grosor*2&&grosor<4)warns.push('Es casi tan ancho como largo: el plumetis queda mejor en trazos alargados.');
-    return{p,i,areaMM,grosor,pieza,w,h,rec,tipo,dens,tire,hilo,ref,chico,pts,warns}});
+    if(st.ref&&st.ref!=='no'&&pieza<4)warns.push('Esta pieza mide menos de 4 cm: según tu regla no lleva refuerzo.');if(st.ref==='no'&&pieza>=4&&tipo!=='corrido')warns.push('Mide '+pieza.toFixed(1)+' cm y va sin refuerzo: puede fruncir la tela o verse hundido.');
+    return{p,i,areaMM,grosor,pieza,w,h,rec,tipo,dens,tire,hilo,ref,refT,refAuto,chico,pts,warns}});
   const vel=num(L.vel)||650,cambios=Math.max(0,colors.size-1),min=total/vel+cambios*0.15;
   return{rows,total,colors:colors.size,cambios,min,vel}}
 const TIPOS=[['tatami','Tatami'],['plumetis','Plumetis'],['corrido','Corrido']];
@@ -1001,8 +1003,8 @@ async function labPaint(){const box=$('#labBox');if(!box)return;
   h+='<p class="note">Fondo blanco/transparente = la tela, no se borda. Es un cálculo aproximado para cotizar: el ponchado real lo da Wilcom.</p>';
   R.rows.forEach((r,k)=>{h+='<div class="lpart"><div class="lph"><span data-th="'+k+'"></span><span><b>'+esc(partName(r,k))+'</b><small>'+r.w.toFixed(1)+' × '+r.h.toFixed(1)+' cm · grosor ≈ '+r.grosor.toFixed(1)+' mm · '+(r.areaMM/100).toFixed(1)+' cm²</small></span><span class="lpst">'+r.pts.toLocaleString('es-MX')+'<small><br>puntadas</small></span></div>';
     h+='<div class="lchips">'+TIPOS.map(([v,n])=>'<button type="button" class="lchip'+(r.tipo===v?' on':'')+(r.rec===v?' rec':'')+'" data-lt="'+k+'" data-v="'+v+'">'+n+'</button>').join('')+'</div>';
-    h+=r.warns.length?r.warns.map(w=>'<p class="lwarn">⚠️ '+w+'</p>').join(''):'<p class="lok">✔ Va bien '+(r.tipo==='tatami'?'en tatami':r.tipo==='plumetis'?'en plumetis':'en corrido')+(r.ref?' · lleva refuerzo '+(r.tipo==='plumetis'?'zigzag':'tatami')+' (mide 4 cm o más)':' · sin refuerzo')+(r.chico?' · pieza de menos de 1 cm':'')+'</p>';
-    h+='<div class="lset"><label>Puntada (mm)<input inputmode="decimal" data-lp="'+k+'" data-f="dens" value="'+(labState(k).dens||'')+'" placeholder="'+r.dens.toFixed(2)+'"></label><label>Tire (mm)<input inputmode="decimal" data-lp="'+k+'" data-f="tire" value="'+(labState(k).tire||'')+'" placeholder="'+r.tire.toFixed(2)+'"></label><label><span class="sw" style="background:'+((HILOS.find(x=>x[0]===r.hilo)||[0,'#888'])[1])+'"></span>Color<select data-lp="'+k+'" data-f="hilo">'+HILOS.map(x=>'<option'+(x[0]===r.hilo?' selected':'')+'>'+x[0]+'</option>').join('')+'</select></label></div></div>'});
+    h+=r.warns.length?r.warns.map(w=>'<p class="lwarn">⚠️ '+w+'</p>').join(''):'<p class="lok">✔ Va bien '+(r.tipo==='tatami'?'en tatami':r.tipo==='plumetis'?'en plumetis':'en corrido')+(r.ref?' · refuerzo '+r.refT+(r.refT===r.refAuto?' (mide 4 cm o más)':''):' · sin refuerzo')+(r.chico?' · pieza de menos de 1 cm':'')+'</p>';
+    h+='<div class="lset"><label>Refuerzo<select data-lp="'+k+'" data-f="ref">'+[['','Automático ('+(r.refAuto==='no'?'sin refuerzo':r.refAuto)+')'],['tatami','Tatami'],['plumetis','Plumetis (zigzag)'],['no','Sin refuerzo']].map(o=>'<option value="'+o[0]+'"'+((labState(k).ref||'')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label><label title="Menos milímetros = puntadas más juntas = más hilo">Puntada (mm) · cuánto hilo<input inputmode="decimal" data-lp="'+k+'" data-f="dens" value="'+(labState(k).dens||'')+'" placeholder="'+r.dens.toFixed(2)+'"><small style="color:#9aa0c8">0.30 más hilo · 0.45 menos</small></label><label>Tire (mm)<input inputmode="decimal" data-lp="'+k+'" data-f="tire" value="'+(labState(k).tire||'')+'" placeholder="'+r.tire.toFixed(2)+'"></label><label><span class="sw" style="background:'+((HILOS.find(x=>x[0]===r.hilo)||[0,'#888'])[1])+'"></span>Color<select data-lp="'+k+'" data-f="hilo">'+HILOS.map(x=>'<option'+(x[0]===r.hilo?' selected':'')+'>'+x[0]+'</option>').join('')+'</select></label></div></div>'});
   box.innerHTML=h;box.querySelectorAll('[data-th]').forEach(s=>{s.replaceWith(labThumb(R.rows[+s.dataset.th]))})}
 $('#labBox').addEventListener('click',e=>{if(e.target.id==='labSay'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(LAB.txt||'');u.lang='es-MX';u.rate=.98;const v=speechSynthesis.getVoices().find(v=>/es[-_]MX/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(er){toast('Este aparato no tiene voz')}return}const b=e.target.closest('[data-lt]');if(!b)return;labState(+b.dataset.lt).tipo=b.dataset.v;save();labPaint()});
 $('#labBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.lab){S.lab[t.dataset.lab]=t.value;save();labPaint()}else if(t.dataset.lp){labState(+t.dataset.lp)[t.dataset.f]=t.value;save();labPaint()}});

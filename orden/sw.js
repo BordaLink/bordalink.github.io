@@ -1,5 +1,5 @@
 // Orden de trabajo BordaLink: funciona sin internet una vez abierta.
-const C='bordalink-orden-v11';
+const C='bordalink-orden-v12';
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','orden-192.png','orden-512.png']).then(()=>Promise.all(CDN.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r)).catch(()=>{}))))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('bordalink-orden-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
