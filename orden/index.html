@@ -107,6 +107,12 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 .mkprev.drag canvas{cursor:grab;touch-action:none}
 .catg{margin-top:14px;font:700 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd}.catit{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid #23264a;border-radius:12px;padding:8px 10px;margin-top:6px}.catit b{display:block;font-size:14.5px}.catit small{color:#9aa0c8}.catph{display:flex;gap:6px}
 .cph{width:62px;height:62px;border-radius:10px;border:1px dashed #5b4a9a;background:#11132a center/cover no-repeat;color:#c4b5fd;font:600 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0}.cph.on{border:1px solid #22c55e;background-color:#fff}.cph .cx{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#7f1d1d;color:#fff;font-size:12px;line-height:22px;border:0}
+.labfs{border-color:rgba(34,197,94,.45)!important;background:linear-gradient(180deg,rgba(34,197,94,.06),transparent)}.labtag{font:600 11px Inter,sans-serif;letter-spacing:.04em;text-transform:none;color:#86efac;background:rgba(34,197,94,.14);border-radius:999px;padding:3px 8px;margin-left:6px}
+.labtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}.labsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}.labsum div{border:1px solid #23264a;border-radius:12px;padding:10px;background:#0c0e22}.labsum b{display:block;font:800 20px Inter,sans-serif;color:#86efac}.labsum small{color:#9aa0c8;font-size:12px}
+.lpart{border:1px solid #23264a;border-radius:14px;padding:12px;margin-top:10px;background:#0b0d1f}.lph{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center}.lph canvas{width:64px;height:64px;border-radius:10px;background:#fff;border:1px solid #2a2d55}.lph b{font-size:15px}.lph small{display:block;color:#9aa0c8;font-size:12.5px;margin-top:2px}.lpst{font:800 16px Inter,sans-serif;color:#c4b5fd;text-align:right}.lpst small{font:500 11px Inter,sans-serif;color:#9aa0c8}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lchip{border:1px solid rgba(168,85,247,.5);background:transparent;color:inherit;border-radius:999px;padding:7px 13px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px}.lchip.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}.lchip.rec::after{content:" ★";color:#fde68a}
+.lwarn{margin:8px 0 0;font-size:13px;color:#fde68a;background:rgba(253,230,138,.08);border-left:3px solid #f59e0b;padding:7px 10px;border-radius:8px}.lok{margin:8px 0 0;font-size:12.5px;color:#86efac}
+.lset{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}.lset label{font-size:12.5px}.lset .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid #0006}
 .mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
@@ -216,6 +222,9 @@ body.locked{overflow:hidden}
     <p class="calc" id="bTot"></p>
   </fieldset>
 
+  <fieldset class="labfs"><legend>🧪 Laboratorio del ponchador <span class="labtag">interno · no sale en la hoja</span></legend>
+    <div id="labBox"></div>
+  </fieldset>
   <fieldset><legend>6 · Servicio y contacto</legend>
     <div class="g">
       <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
@@ -670,7 +679,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
-function paintMock(){const box=$('#mkprev');if(!box)return;mockTabs();if(typeof fotBar==='function')fotBar();if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
+function paintMock(){const box=$('#mkprev');if(!box)return;mockTabs();if(typeof labPaint==='function'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#labBox')))labPaint();if(typeof fotBar==='function')fotBar();if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
   let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.naturalWidth||s.width;c.height=s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);box.classList.toggle('isai',!!ai);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
@@ -917,6 +926,86 @@ function catPaint(){if($('#catModal').hidden)return;const q=$('#catQ').value.toL
 $('#catClose').onclick=()=>{$('#catModal').hidden=true};$('#catQ').oninput=catPaint;
 $('#catList').addEventListener('click',e=>{const d=e.target.closest('[data-fdel]');if(d){e.stopPropagation();fotDel(d.dataset.fdel);return}const u=e.target.closest('[data-fup]');if(u)fotPick(u.dataset.fup)});
 fotLoad();
+
+
+/* ================= Laboratorio del ponchador (interno: nunca va en la hoja) ================= */
+const LAB={key:'',parts:[],mask:null,W:0,H:0,cmpx:0};
+const hexRgb=h=>{h=String(h).replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+const rgbHex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const cdist=(a,b)=>{const r=(a[0]+b[0])/2;const dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)};
+const hiloNear=c=>{let best=HILOS[0],bd=1e9;HILOS.forEach(h=>{const d=cdist(c,hexRgb(h[1]));if(d<bd){bd=d;best=h}});return best};
+function labLogoImg(){return new Promise(ok=>{if(!S.img)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=S.img})}
+async function labAnalyze(){const im=await labLogoImg();if(!im){LAB.parts=[];LAB.key='';return}
+  const M=360,sc=Math.min(1,M/Math.max(im.width,im.height)),W=Math.max(1,Math.round(im.width*sc)),H=Math.max(1,Math.round(im.height*sc));
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);const D=g.getImageData(0,0,W,H).data;
+  const N=W*H,px=new Array(N);let transp=0;for(let i=0;i<N;i++){px[i]=D[i*4+3]<110?null:[D[i*4],D[i*4+1],D[i*4+2]];if(!px[i])transp++}
+  // fondo = tela: transparente, o el color que domina toda la orilla
+  let bg=null;if(transp<N*.02){const e=[];for(let x=0;x<W;x++){e.push(px[x],px[(H-1)*W+x])}for(let y=0;y<H;y++){e.push(px[y*W],px[y*W+W-1])}const ok=e.filter(Boolean);const m=ok.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],[0,0,0]).map(v=>v/ok.length);if(ok.filter(p=>cdist(p,m)<60).length>ok.length*.85)bg=m}
+  const bgm=new Uint8Array(N);{const st=[];const tryp=i=>{if(bgm[i])return;const p=px[i];if(!p||(bg&&cdist(p,bg)<70)){bgm[i]=1;st.push(i)}};for(let x=0;x<W;x++){tryp(x);tryp((H-1)*W+x)}for(let y=0;y<H;y++){tryp(y*W);tryp(y*W+W-1)}
+    while(st.length){const q=st.pop(),x=q%W,y=(q/W)|0;if(x>0)tryp(q-1);if(x<W-1)tryp(q+1);if(y>0)tryp(q-W);if(y<H-1)tryp(q+W)}}
+  const isBgI=i=>bgm[i]===1||!px[i];
+  // colores principales (histograma + k-medias)
+  const hist=new Map();for(let i=0;i<N;i++){const p=px[i];if(isBgI(i))continue;const k=(p[0]>>4)<<8|(p[1]>>4)<<4|(p[2]>>4);hist.set(k,(hist.get(k)||0)+1)}
+  const cand=[...hist.entries()].sort((a,b)=>b[1]-a[1]).map(([k])=>[((k>>8)&15)*16+8,((k>>4)&15)*16+8,(k&15)*16+8]);
+  let cents=[];for(const cc of cand){if(cents.length>=10)break;if(cents.every(x=>cdist(x,cc)>90))cents.push(cc)}
+  const lab=new Int16Array(N).fill(-1);
+  for(let it=0;it<6;it++){const acc=cents.map(()=>[0,0,0,0]);for(let i=0;i<N;i++){const p=px[i];if(isBgI(i)){lab[i]=-1;continue}let bi=0,bd=1e9;for(let j=0;j<cents.length;j++){const d=cdist(p,cents[j]);if(d<bd){bd=d;bi=j}}lab[i]=bi;const a=acc[bi];a[0]+=p[0];a[1]+=p[1];a[2]+=p[2];a[3]++}
+    cents=cents.map((c0,j)=>acc[j][3]?[acc[j][0]/acc[j][3],acc[j][1]/acc[j][3],acc[j][2]/acc[j][3]]:c0)}
+  const tot=[...lab].filter(v=>v>=0).length||1;
+  // separar cada color en piezas (componentes conectados)
+  const comp=new Int32Array(N).fill(-1),comps=[];
+  for(let i=0;i<N;i++){if(lab[i]<0||comp[i]>=0)continue;const id=comps.length,col=lab[i];let area=0,per=0,x0=W,y0=H,x1=0,y1=0;const st=[i];comp[i]=id;
+    while(st.length){const q=st.pop();area++;const x=q%W,y=(q/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H){per++;continue}const n=ny*W+nx;if(lab[n]!==col){per++;continue}if(comp[n]<0){comp[n]=id;st.push(n)}}}
+    comps.push({id,col,area,per,box:[x0,y0,x1,y1]})}
+  // agrupar: por color, pieza grande sola; piezas chicas del mismo color juntas
+  const parts=[];cents.forEach((cc,j)=>{const cs=comps.filter(k=>k.col===j&&k.area>Math.max(4,tot*.0006));if(!cs.length)return;const area=cs.reduce((a,k)=>a+k.area,0);if(area<tot*.004)return;
+    const big=cs.filter(k=>k.area>=area*.25),small=cs.filter(k=>k.area<area*.25);const groups=big.map(k=>[k]);if(small.length)groups.push(small);
+    groups.forEach(gr=>{const a=gr.reduce((s,k)=>s+k.area,0),p=gr.reduce((s,k)=>s+k.per,0);const bx=[Math.min(...gr.map(k=>k.box[0])),Math.min(...gr.map(k=>k.box[1])),Math.max(...gr.map(k=>k.box[2])),Math.max(...gr.map(k=>k.box[3]))];
+      parts.push({ids:gr.map(k=>k.id),col:j,rgb:cc,area:a,per:p,n:gr.length,box:bx,maxPiece:Math.max(...gr.map(k=>Math.max(k.box[2]-k.box[0],k.box[3]-k.box[1])+1))})})});
+  parts.sort((a,b)=>b.area-a.area);
+  LAB.W=W;LAB.H=H;LAB.comp=comp;LAB.parts=parts;LAB.key=S.img.length+S.img.slice(-30);LAB.bg=bg}
+function labCm(){const L=S.lab||{};const b=S.bords[0]||{};return num(L.ancho)||num(b.ancho)||10}
+function labState(i){S.lab=S.lab||{};S.lab.p=S.lab.p||{};return S.lab.p[i]=S.lab.p[i]||{}}
+function labCalc(){const L=S.lab||{};const cmpx=labCm()/Math.max(1,LAB.W);const mmpx=cmpx*10;let total=0,colors=new Set();
+  const rows=LAB.parts.map((p,i)=>{const areaMM=p.area*mmpx*mmpx,perMM=p.per*mmpx,grosor=Math.max(.2,2*areaMM/Math.max(1,perMM)),pieza=p.maxPiece*cmpx,w=(p.box[2]-p.box[0]+1)*cmpx,h=(p.box[3]-p.box[1]+1)*cmpx;
+    const largo=areaMM/grosor;const rec=grosor<1.2?'corrido':(grosor<4&&largo>grosor*2?'plumetis':'tatami');
+    const st=labState(i);const tipo=st.tipo||rec;const chico=pieza<1;const dens=num(st.dens)||(chico?.30:.35),tire=st.tire!==undefined&&st.tire!==''?num(st.tire):(chico?.30:.35);const hilo=st.hilo||hiloNear(p.rgb)[0];colors.add(hilo);
+    const ref=pieza>=4&&tipo!=='corrido';let pts=0;
+    if(tipo==='tatami'){const A=areaMM+perMM*tire/2;pts=A/(dens*3.5);if(ref)pts+=A/(2.5*3.5)}
+    else if(tipo==='plumetis'){pts=largo/dens*1.04;if(ref)pts+=largo/2}
+    else{pts=largo/2.5;if(grosor>2)pts=(perMM/2)/2.5}
+    pts=Math.round(pts);total+=pts;
+    const warns=[];if(tipo==='plumetis'&&grosor>=4)warns.push('Plumetis no es buena idea aquí: esta parte mide '+grosor.toFixed(1)+' mm de ancho (tu límite es 4 mm) y '+w.toFixed(1)+' × '+h.toFixed(1)+' cm. Se jala y se engancha. Lo ideal es <b>tatami</b>.');
+    if(tipo==='tatami'&&grosor<1.5)warns.push('Muy delgado para tatami ('+grosor.toFixed(1)+' mm): mejor <b>plumetis</b> o <b>corrido</b>.');
+    if(tipo==='corrido'&&grosor>=2)warns.push('Con corrido solo se marca la orilla: el centro ('+grosor.toFixed(1)+' mm) queda sin bordar.');
+    if(tipo==='plumetis'&&largo<grosor*2&&grosor<4)warns.push('Es casi tan ancho como largo: el plumetis queda mejor en trazos alargados.');
+    return{p,i,areaMM,grosor,pieza,w,h,rec,tipo,dens,tire,hilo,ref,chico,pts,warns}});
+  const vel=num(L.vel)||650,cambios=Math.max(0,colors.size-1),min=total/vel+cambios*0.15;
+  return{rows,total,colors:colors.size,cambios,min,vel}}
+const TIPOS=[['tatami','Tatami'],['plumetis','Plumetis'],['corrido','Corrido']];
+function partName(r,k){return r.hilo+' · '+(k===0?'fondo':r.p.n>2&&r.pieza<4?'letras / detalles ('+r.p.n+')':r.grosor<4?'contorno / trazo':r.p.n>1?'piezas ('+r.p.n+')':'figura')}
+function labThumb(r){const c=document.createElement('canvas');c.width=LAB.W;c.height=LAB.H;const g=c.getContext('2d');const id=g.createImageData(LAB.W,LAB.H),d=id.data;const set=new Set(r.p.ids);const col=hexRgb((HILOS.find(h=>h[0]===r.hilo)||[0,'#888'])[1]);
+  for(let i=0;i<LAB.comp.length;i++){const o=i*4;if(set.has(LAB.comp[i])){d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255}else if(LAB.comp[i]>=0){d[o]=d[o+1]=d[o+2]=225;d[o+3]=255}}g.putImageData(id,0,0);return c}
+let labBusy=false;
+async function labPaint(){const box=$('#labBox');if(!box)return;
+  if(!S.img){const P=dstParsed&&dstParsed();box.innerHTML='<p class="note">'+(P?'El DST trae <b>'+P.punt.toLocaleString('es-MX')+' puntadas</b>, '+P.cols+' colores, '+P.w+' × '+P.h+' cm. ':'')+'Sube el logo en el paso 2 y aquí lo separo por partes para calcular puntadas.</p>';return}
+  const k=S.img.length+S.img.slice(-30);if(LAB.key!==k){if(labBusy)return;labBusy=true;box.innerHTML='<p class="note">Separando el logo por partes…</p>';await labAnalyze();labBusy=false;S.lab={ancho:(S.lab&&S.lab.k===k)?S.lab.ancho:'',vel:(S.lab||{}).vel||'',millar:(S.lab||{}).millar||'',k,p:(S.lab&&S.lab.k===k)?S.lab.p:{}};save()}
+  if(!LAB.parts.length){box.innerHTML='<p class="note">No encontré partes para bordar en el logo (¿es todo del color de la tela?).</p>';return}
+  const R=labCalc(),L=S.lab,pz=S.rows.reduce((a,r)=>a+rowPzs(r),0)||1,P=dstParsed&&dstParsed(),hrs=m=>m<60?Math.round(m)+' min':(Math.floor(m/60)+' h '+Math.round(m%60)+' min'),tandas=Math.ceil(pz/2);
+  let h='<div class="labtop"><label>Ancho del bordado (cm)<input inputmode="decimal" data-lab="ancho" value="'+esc(L.ancho||'')+'" placeholder="'+labCm()+'"></label><label>Velocidad (ppm)<input inputmode="numeric" data-lab="vel" value="'+esc(L.vel||'')+'" placeholder="650"></label><label>$ por millar (opcional)<input inputmode="decimal" data-lab="millar" value="'+esc(L.millar||'')+'" placeholder="ej. 8"></label></div>';
+  h+='<div class="labsum"><div><b>≈ '+R.total.toLocaleString('es-MX')+'</b><small>puntadas aprox. por pieza</small></div><div><b>'+R.colors+'</b><small>colores · '+R.cambios+' cambios</small></div><div><b>'+hrs(R.min)+'</b><small>por pieza a '+R.vel+' ppm</small></div><div><b>'+hrs(R.min*tandas)+'</b><small>'+pz+' pzs en 2 cabezas ('+tandas+' tandas)</small></div>'+(num(L.millar)?'<div><b>'+money(R.total/1000*num(L.millar))+'</b><small>bordado por pieza</small></div>':'')+(P?'<div><b>'+P.punt.toLocaleString('es-MX')+'</b><small>puntadas reales del DST ('+(P.punt>0?Math.round((R.total/P.punt-1)*100):0)+'% de diferencia)</small></div>':'')+'</div>';
+  const tn={tatami:'tatami, que es un relleno firme y parejo',plumetis:'plumetis, la puntada brillosa para trazos y letras',corrido:'puntada corrida para detalles finos'};const usados=[...new Set(R.rows.map(r=>r.tipo))];
+  const txt='Su logo de '+labCm()+' centímetros lleva aproximadamente '+(Math.round(R.total/500)*500).toLocaleString('es-MX')+' puntadas y '+R.colors+(R.colors===1?' color':' colores')+'. '+usados.map(u=>{const ps=R.rows.map((r,k)=>({r,k})).filter(o=>o.r.tipo===u).map(o=>{const n=partName(o.r,o.k).split(' · ')[1].replace(/ \(\d+\)/,'');const art={'fondo':'el fondo','figura':'la figura','contorno / trazo':'el contorno','letras / detalles':'las letras','piezas':'las piezas'}[n]||n;return art+' '+o.r.hilo.toLowerCase()});const s=(ps.length>1?ps.slice(0,-1).join(', ')+' y '+ps[ps.length-1]:ps[0])+(ps.length>1?' van':' va')+' en '+tn[u];return s.charAt(0).toUpperCase()+s.slice(1)}).join('. ')+'. Cada pieza tarda unos '+hrs(R.min)+' en máquina'+(pz>1?', y sus '+pz+' piezas quedan en unas '+hrs(R.min*tandas)+' de bordado':'')+'.';
+  LAB.txt=txt;h+='<div class="lpart" style="border-color:rgba(124,58,237,.6)"><b>🗣️ Para explicarle al cliente</b><p style="margin:6px 0 10px;line-height:1.5">'+esc(txt)+'</p><button type="button" class="sec" id="labSay">🔊 Leérselo en voz alta</button></div>';
+  h+='<p class="note">Fondo blanco/transparente = la tela, no se borda. Es un cálculo aproximado para cotizar: el ponchado real lo da Wilcom.</p>';
+  R.rows.forEach((r,k)=>{h+='<div class="lpart"><div class="lph"><span data-th="'+k+'"></span><span><b>'+esc(partName(r,k))+'</b><small>'+r.w.toFixed(1)+' × '+r.h.toFixed(1)+' cm · grosor ≈ '+r.grosor.toFixed(1)+' mm · '+(r.areaMM/100).toFixed(1)+' cm²</small></span><span class="lpst">'+r.pts.toLocaleString('es-MX')+'<small><br>puntadas</small></span></div>';
+    h+='<div class="lchips">'+TIPOS.map(([v,n])=>'<button type="button" class="lchip'+(r.tipo===v?' on':'')+(r.rec===v?' rec':'')+'" data-lt="'+k+'" data-v="'+v+'">'+n+'</button>').join('')+'</div>';
+    h+=r.warns.length?r.warns.map(w=>'<p class="lwarn">⚠️ '+w+'</p>').join(''):'<p class="lok">✔ Va bien '+(r.tipo==='tatami'?'en tatami':r.tipo==='plumetis'?'en plumetis':'en corrido')+(r.ref?' · lleva refuerzo '+(r.tipo==='plumetis'?'zigzag':'tatami')+' (mide 4 cm o más)':' · sin refuerzo')+(r.chico?' · pieza de menos de 1 cm':'')+'</p>';
+    h+='<div class="lset"><label>Puntada (mm)<input inputmode="decimal" data-lp="'+k+'" data-f="dens" value="'+(labState(k).dens||'')+'" placeholder="'+r.dens.toFixed(2)+'"></label><label>Tire (mm)<input inputmode="decimal" data-lp="'+k+'" data-f="tire" value="'+(labState(k).tire||'')+'" placeholder="'+r.tire.toFixed(2)+'"></label><label><span class="sw" style="background:'+((HILOS.find(x=>x[0]===r.hilo)||[0,'#888'])[1])+'"></span>Color<select data-lp="'+k+'" data-f="hilo">'+HILOS.map(x=>'<option'+(x[0]===r.hilo?' selected':'')+'>'+x[0]+'</option>').join('')+'</select></label></div></div>'});
+  box.innerHTML=h;box.querySelectorAll('[data-th]').forEach(s=>{s.replaceWith(labThumb(R.rows[+s.dataset.th]))})}
+$('#labBox').addEventListener('click',e=>{if(e.target.id==='labSay'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(LAB.txt||'');u.lang='es-MX';u.rate=.98;const v=speechSynthesis.getVoices().find(v=>/es[-_]MX/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(er){toast('Este aparato no tiene voz')}return}const b=e.target.closest('[data-lt]');if(!b)return;labState(+b.dataset.lt).tipo=b.dataset.v;save();labPaint()});
+$('#labBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.lab){S.lab[t.dataset.lab]=t.value;save();labPaint()}else if(t.dataset.lp){labState(+t.dataset.lp)[t.dataset.f]=t.value;save();labPaint()}});
 
 /* ================= Mockup hiperrealista con IA (Gemini en el servidor de BordaLink) ================= */
 const IA_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co/functions/v1/ia-imagen',IA_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
