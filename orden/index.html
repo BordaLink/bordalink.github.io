@@ -103,6 +103,10 @@ canvas{box-shadow:0 18px 50px -12px rgba(124,58,237,.6),0 0 0 1px rgba(168,85,24
 .otrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid #23264a;border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}.otrow:hover{border-color:#7c3aed;background:rgba(124,58,237,.08)}.otrow.cur{border-color:#22c55e}
 .otf{font:800 15px Inter,sans-serif;color:#c4b5fd;min-width:46px}.otc b{display:block;font-size:15px}.otc small{color:#9aa0c8;font-size:12.5px}.otdel{background:transparent;border:1px solid #4b1d2a;color:#fca5a5;border-radius:10px;min-height:36px;padding:0 10px;cursor:pointer}
 .otlog{display:grid;gap:10px}.otlog label{display:grid;gap:4px}
+.fotobar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.fotobar .sec{min-height:40px}.fotobar .fz{display:flex;gap:4px;align-items:center;font-size:13px;opacity:.9}.fotobar .fz button{width:40px}.fotohint{width:100%;font-size:12.5px;color:#a7f3d0;margin:0}
+.mkprev.drag canvas{cursor:grab;touch-action:none}
+.catg{margin-top:14px;font:700 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#c4b5fd}.catit{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid #23264a;border-radius:12px;padding:8px 10px;margin-top:6px}.catit b{display:block;font-size:14.5px}.catit small{color:#9aa0c8}.catph{display:flex;gap:6px}
+.cph{width:62px;height:62px;border-radius:10px;border:1px dashed #5b4a9a;background:#11132a center/cover no-repeat;color:#c4b5fd;font:600 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:0}.cph.on{border:1px solid #22c55e;background-color:#fff}.cph .cx{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#7f1d1d;color:#fff;font-size:12px;line-height:22px;border:0}
 .mktabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}.mktabs[hidden]{display:none}.mkt-l{font-size:12px;opacity:.75;margin-right:2px}.mkt{border:1px solid rgba(168,85,247,.5);background:rgba(168,85,247,.12);color:inherit;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;cursor:pointer}.mkt.on{background:linear-gradient(135deg,#7c3aed,#2563eb);border-color:transparent;color:#fff}
 .mkprev{margin-top:12px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#e6e8f0);min-height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1px rgba(168,85,247,.35)}
 .mkprev canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain}
@@ -198,7 +202,9 @@ body.locked{overflow:hidden}
     <div class="mktabs" id="mktabs" hidden></div>
     <div class="mkprev" id="mkprev"></div>
     <p class="note" id="mknote"></p>
-    <div class="aibar"><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
+    <div class="fotobar" id="fotoBar"></div>
+    <input type="file" id="fotoIn" accept="image/*" hidden>
+    <div class="aibar" hidden><button type="button" class="pri aibtn" id="aiGo">✨ Mockup hiperrealista con IA</button><button type="button" class="sec" id="aiDraw" hidden>Ver boceto</button></div>
     <p class="note" id="aiSt"></p>
   </fieldset>
 
@@ -249,6 +255,7 @@ body.locked{overflow:hidden}
 <div class="modal" id="dirModal" hidden><div class="mbox wide"><div class="mhead"><b id="dirTitle">📂 Carpeta</b><button type="button" class="x" id="dirClose" aria-label="Cerrar">✕</button></div>
   <div class="mtools"><input id="dirQ" placeholder="Buscar archivo…"><button type="button" class="sec" id="dirOther">Otra carpeta</button></div><p class="note" id="dirCount"></p><div class="dirlist" id="dirList"></div></div></div>
 <div class="modal" id="vigModal" hidden><div class="mbox"><div class="mhead"><b>🛡️ Vigilancia de esta PC</b><button type="button" class="x" id="vigClose" aria-label="Cerrar">✕</button></div><div id="vigBody"></div><div class="mfoot"><button type="button" class="pri" id="vigSave">Guardar</button></div></div></div>
+<div class="modal" id="catModal" hidden><div class="mbox wide"><div class="mhead"><b>📚 Fotos del catálogo</b><button type="button" class="x" id="catClose" aria-label="Cerrar">✕</button></div><p class="note" id="catNote"></p><input id="catQ" placeholder="Buscar prenda o código…" style="width:100%;margin:6px 0 4px"><div id="catList"></div></div></div>
 <div class="modal" id="otModal" hidden><div class="mbox wide"><div class="mhead"><b>☁️ Órdenes guardadas</b><button type="button" class="x" id="otClose" aria-label="Cerrar">✕</button></div><div id="otBody"></div></div></div>
 <div class="modal" id="alModal" hidden><div class="mbox wide"><div class="mhead"><b id="alTitle">Alertas</b><button type="button" class="x" id="alClose" aria-label="Cerrar">✕</button></div><div class="allist" id="alList"></div><div class="mfoot"><button type="button" class="sec" id="alClear">Borrar historial</button></div></div></div>
 <div class="lock" id="lock" hidden>
@@ -645,9 +652,10 @@ function mockTabs(){const box=$('#mktabs');if(!box)return;const all=mockArts();i
   box.innerHTML='<span class="mkt-l">Ver en:</span>'+all.map(x=>{const a=ARTS.find(y=>y.cod===x.art);return'<button type="button" class="mkt'+(x.art===cur?' on':'')+'" data-mkart="'+esc(x.art)+'">'+esc(a?a.n:x.art)+'</button>'}).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mkart]');if(!b)return;S.mkArt=b.dataset.mkart;mkCache.key='';try{save()}catch(_){}draw()});
 const mkCache={};
-function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas();const key=[v.a.art,hex,v.back,L?logoSrc:'',S.bords.map(b=>b.pos+b.ancho+b.alto).join('|')].join('~');if(mkCache.key===key)return mkCache.cv;
+function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas();const ph=fotoOf(v.a.art,v.back);const key=[v.a.art,hex,v.back,L?logoSrc:'',S.bords.map(b=>b.pos+b.ancho+b.alto).join('|'),ph?ph.t+JSON.stringify(ph.aj):''].join('~');if(mkCache.key===key)return mkCache.cv;
   const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.lineJoin='round';g.lineCap='round';
-  const info=(DRAW[fam]||DRAW.tee)(g,hex,v.a.art,v.back);
+  let info;if(ph){const sc=document.createElement('canvas');sc.width=sc.height=600;info=(DRAW[fam]||DRAW.tee)(sc.getContext('2d'),hex,v.a.art,v.back);g.fillStyle='#fff';g.fillRect(0,0,600,600);g.drawImage(ph.el,0,0,600,600);const aj=ph.aj||{},sz=aj.s||1;info={...info,pxcm:info.pxcm*sz,pts:Object.fromEntries(Object.entries(info.pts).map(([k,p])=>{const o=(aj.pos||{})[k];return[k,o?[o[0],o[1],p[2]*sz]:[p[0],p[1],p[2]*sz]]}))}}
+  else info=(DRAW[fam]||DRAW.tee)(g,hex,v.a.art,v.back);
   if(L){const bs=S.bords.length?S.bords:[{pos:'Frente',ancho:''}];
     bs.forEach((b,k)=>{const isBack=b.pos==='Espalda'||b.pos==='Atrás';if(v.back!==isBack&&['tee','polo','shirt','jacket'].includes(fam))return;
       if(k>0&&!b.desc&&!num(b.ancho))return;const pt=info.pts[b.pos]||info.pts['Frente']||info.pts['Pecho centro'];if(!pt)return;
@@ -662,7 +670,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
-function paintMock(){const box=$('#mkprev');if(!box)return;mockTabs();if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
+function paintMock(){const box=$('#mkprev');if(!box)return;mockTabs();if(typeof fotBar==='function')fotBar();if(typeof paintAi==='function')paintAi();const ai=(typeof aiCanvas==='function'&&aiView)?aiCanvas():null;const s=ai||mockStrip();if(!s){box.innerHTML='<div class="mkempty">Elige la prenda arriba y sube el logo en el paso 2: aquí aparece cómo queda.</div>';return}
   let c=box.querySelector('canvas');if(!c){box.innerHTML='';c=document.createElement('canvas');box.appendChild(c)}c.width=s.naturalWidth||s.width;c.height=s.naturalHeight||s.height;c.getContext('2d').drawImage(s,0,0,c.width,c.height);box.classList.toggle('isai',!!ai);
   const note=$('#mknote');if(note)note.textContent=S.img?(S.bords.length>1?'Logo en el bordado 1. Los demás bordados salen marcados con su número.':''):'Sube el logo para verlo en la prenda.'}
 TEE.f.onload=TEE.b.onload=()=>{for(const k in teeCache)delete teeCache[k];mkCache.key='';draw()};
@@ -853,9 +861,66 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)otPull();e
 addEventListener('online',()=>otPull());
 if(ses()){otStat('busy','Conectando con la nube…');setTimeout(otPull,800)}else otStat('','Órdenes en la nube: toca para entrar');
 
+
+/* ================= Fotos reales del catálogo (una por prenda, frente y espalda) ================= */
+const FOT={};let fotTarget='';
+const BACKFAM=['tee','polo','shirt','jacket'];
+const fclave=(art,back)=>art+(back?'@E':'@F');
+function fotoOf(art,back){const f=FOT[fclave(art,back)];return f&&f.el&&f.el.complete&&f.el.naturalWidth?f:null}
+function fotMk(cl,o){const f={img:o.img,aj:o.aj||{},t:o.t||Date.now(),el:new Image()};f.el.onload=()=>{mkCache.key='';draw();catPaint()};f.el.src=o.img;FOT[cl]=f;return f}
+async function fotSaveLocal(){const o={};for(const k in FOT)o[k]={img:FOT[k].img,aj:FOT[k].aj,t:FOT[k].t};try{await IDB.set('fotos',o)}catch(e){}}
+async function fotLoad(){try{const o=await IDB.get('fotos');if(o)for(const k in o)fotMk(k,o[k])}catch(e){}fotSync()}
+const CF_REST=SB_URL+'/rest/v1/catalogo_fotos';
+async function cfApi(q,opt){const s=await token();if(!s)throw new Error('sin_sesion');const o=opt||{};const r=await fetch(CF_REST+(q||''),{...o,headers:{apikey:SB_KEY,Authorization:'Bearer '+s.at,'Content-Type':'application/json',...(o.headers||{})}});if(!r.ok)throw new Error(await r.text().catch(()=>'Error'));const tx=await r.text();return tx?JSON.parse(tx):null}
+async function fotUp(cl){const f=FOT[cl];if(!f||!ses())return;try{const s=await token();await cfApi('?on_conflict=owner,clave',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({owner:s.uid,clave:cl,img:f.img,ajuste:{...f.aj,t:f.t},actualizado:new Date().toISOString()})})}catch(e){}}
+async function fotSync(){if(!ses())return;try{const L=await cfApi('?select=clave,ajuste')||[];const need=[];const srv={};
+    L.forEach(r=>{const t=(r.ajuste&&r.ajuste.t)||0;srv[r.clave]=t;const f=FOT[r.clave];if(!f||t>f.t+500)need.push(r.clave);else if(f&&f.t>t+500)fotUp(r.clave);else if(f&&JSON.stringify(f.aj)!==JSON.stringify((({t,...x})=>x)(r.ajuste||{}))){f.aj=(({t,...x})=>x)(r.ajuste||{})}});
+    for(const k in FOT)if(!(k in srv))fotUp(k);
+    for(let i=0;i<need.length;i+=8){const part=need.slice(i,i+8);const R=await cfApi('?select=clave,img,ajuste&clave=in.('+part.map(k=>'"'+k.replace(/"/g,'')+'"').join(',')+')')||[];R.forEach(r=>{const {t,...aj}=r.ajuste||{};fotMk(r.clave,{img:r.img,aj,t:t||Date.now()})})}
+    if(need.length)fotSaveLocal()}catch(e){}}
+function fotFromFile(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=900;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,900,900);const s=Math.min(900/im.width,900/im.height),w=im.width*s,h=im.height*s;g.drawImage(im,(900-w)/2,(900-h)/2,w,h);ok(c.toDataURL('image/jpeg',.82))};im.onerror=()=>no(new Error('img'));im.src=fr.result};fr.onerror=()=>no(fr.error);fr.readAsDataURL(file)})}
+function fotPick(cl){fotTarget=cl;const i=$('#fotoIn');i.value='';i.click()}
+$('#fotoIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f||!fotTarget)return;try{const img=await fotFromFile(f);const old=FOT[fotTarget];fotMk(fotTarget,{img,aj:old?old.aj:{},t:Date.now()});await fotSaveLocal();fotUp(fotTarget);toast('Foto guardada: ya sale en la simulación')}catch(er){toast('No se pudo leer la foto')}};
+async function fotDel(cl){if(!FOT[cl])return;if(!confirm('¿Quitar la foto de esta prenda? Vuelve a salir el dibujo.'))return;delete FOT[cl];mkCache.key='';await fotSaveLocal();draw();catPaint();if(ses())try{await cfApi('?clave=eq.'+encodeURIComponent(cl),{method:'DELETE'})}catch(e){}}
+const artName=c=>{const a=ARTS.find(x=>x.cod===c);return a?a.n:c};
+/* barra bajo la simulación */
+function fotBar(){const box=$('#fotoBar');if(!box)return;const vs=mockViews();if(!vs.length){box.innerHTML='<button type="button" class="sec" data-cat>📚 Fotos del catálogo</button>';return}
+  const art=vs[0].a.art,two=vs.length>1;let h='';
+  vs.forEach(v=>{const cl=fclave(art,v.back),has=!!FOT[cl],lab=two?(v.back?' espalda':' frente'):'';h+='<button type="button" class="sec" data-fup="'+cl+'">📷 '+(has?'Cambiar foto':'Subir foto real')+lab+'</button>'+(has?'<button type="button" class="sec" data-fdel="'+cl+'" aria-label="Quitar foto">🗑</button>':'')});
+  const anyPh=vs.some(v=>FOT[fclave(art,v.back)]);
+  if(anyPh&&(S.img||S.dst))h+='<span class="fz">Tamaño del logo <button type="button" class="sec" data-fz="-1">−</button><button type="button" class="sec" data-fz="1">+</button></span>';
+  h+='<button type="button" class="sec" data-cat>📚 Fotos del catálogo</button>';
+  h+=anyPh?((S.img||S.dst)?'<p class="fotohint">Arrastra el logo con el dedo o el mouse para acomodarlo en la foto. Se recuerda para esta prenda.</p>':''):'<p class="fotohint" style="color:#9aa0c8">Sube una foto real de “'+esc(artName(art))+'” y el logo del cliente se pone encima.</p>';
+  box.innerHTML=h;$('#mkprev').classList.toggle('drag',anyPh&&!!(S.img||S.dst))}
+$('#fotoBar').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.fup)fotPick(t.dataset.fup);else if(t.dataset.fdel)fotDel(t.dataset.fdel);else if(t.hasAttribute('data-cat'))catOpen();
+  else if(t.dataset.fz){const vs=mockViews();vs.forEach(v=>{const f=FOT[fclave(v.a.art,v.back)];if(f){f.aj.s=Math.max(.3,Math.min(3,(f.aj.s||1)*(t.dataset.fz==='1'?1.12:1/1.12)));f.t=Date.now()}});mkCache.key='';draw();fotSaveLocal();vs.forEach(v=>fotUp(fclave(v.a.art,v.back)))}});
+/* arrastrar el logo sobre la foto */
+{let drag=null;const box=$('#mkprev');
+  const at=e=>{const c=box.querySelector('canvas');if(!c)return null;const r=c.getBoundingClientRect();const s=Math.min(r.width/c.width,r.height/c.height),ox=r.left+(r.width-c.width*s)/2,oy=r.top+(r.height-c.height*s)/2;return{x:(e.clientX-ox)/s,y:(e.clientY-oy)/s}};
+  box.addEventListener('pointerdown',e=>{if(!box.classList.contains('drag'))return;const p=at(e);if(!p)return;const vs=mockViews();const v=vs[Math.max(0,Math.min(vs.length-1,Math.floor(p.x/600)))];const f=FOT[fclave(v.a.art,v.back)];if(!f)return;
+    const pos=(S.bords[0]&&S.bords[0].pos)||'Frente';drag={f,cl:fclave(v.a.art,v.back),pos,ox:Math.floor(p.x/600)*600};e.preventDefault();box.setPointerCapture(e.pointerId);move(e)});
+  const move=e=>{if(!drag)return;const p=at(e);if(!p)return;drag.f.aj.pos=drag.f.aj.pos||{};drag.f.aj.pos[drag.pos]=[Math.round(Math.max(0,Math.min(600,p.x-drag.ox))),Math.round(Math.max(0,Math.min(600,p.y)))];mkCache.key='';paintMock()};
+  box.addEventListener('pointermove',move);
+  const end=()=>{if(!drag)return;drag.f.t=Date.now();const cl=drag.cl;drag=null;draw();fotSaveLocal();fotUp(cl)};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end)}
+/* catálogo completo */
+function catOpen(){$('#catModal').hidden=false;$('#catQ').value='';catPaint()}
+function catPaint(){if($('#catModal').hidden)return;const q=$('#catQ').value.toLowerCase().trim();let n=0,tot=0,h='';
+  ART.forEach(([gname,items])=>{const its=items.filter(a=>!q||(a[0]+' '+a[1]+' '+gname).toLowerCase().includes(q));let gh='';
+    items.forEach(a=>{tot++;if(FOT[fclave(a[0],false)])n++});
+    its.forEach(a=>{const cod=a[0],back=BACKFAM.includes(famOf(cod));const cell=(b)=>{const cl=fclave(cod,b),f=FOT[cl];return'<button type="button" class="cph'+(f?' on':'')+'" data-fup="'+cl+'" style="'+(f?'background-image:url('+f.img+')':'')+'" aria-label="'+(f?'Cambiar':'Subir')+' foto '+(b?'espalda':'frente')+' de '+esc(a[1])+'">'+(f?'':'📷<br>'+(b?'Espalda':'Frente'))+(f?'<span class="cx" data-fdel="'+cl+'" role="button" aria-label="Quitar">✕</span>':'')+'</button>'};
+      gh+='<div class="catit"><span><b>'+esc(a[1])+'</b><small>'+esc(cod)+'</small></span><span class="catph">'+cell(false)+(back?cell(true):'')+'</span></div>'});
+    if(gh)h+='<div class="catg">'+esc(gname)+'</div>'+gh});
+  $('#catList').innerHTML=h||'<p class="note">Nada coincide.</p>';
+  $('#catNote').textContent=n+' de '+tot+' prendas con foto. Toca un cuadro para subir la foto (de frente, fondo liso de preferencia). '+(ses()?'Se guardan en la nube y salen igual en la PC y el celular.':'Entra en ☁️ Órdenes para que se compartan entre PC y celular.')}
+$('#catClose').onclick=()=>{$('#catModal').hidden=true};$('#catQ').oninput=catPaint;
+$('#catList').addEventListener('click',e=>{const d=e.target.closest('[data-fdel]');if(d){e.stopPropagation();fotDel(d.dataset.fdel);return}const u=e.target.closest('[data-fup]');if(u)fotPick(u.dataset.fup)});
+fotLoad();
+
 /* ================= Mockup hiperrealista con IA (Gemini en el servidor de BordaLink) ================= */
 const IA_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co/functions/v1/ia-imagen',IA_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
-let aiView=true,aiBusy=false;const aiImg=new Image();let aiImgSrc='';
+let aiView=false,aiBusy=false;const aiImg=new Image();let aiImgSrc='';
 function mockKey(){const vs=mockViews();if(!vs.length)return'';return JSON.stringify([vs.map(v=>[v.a.art,gHex(v.a.color),v.back]),S.bords.map(b=>[b.pos,b.ancho,b.alto]),S.dst?dstI.k:(S.img?S.img.length+':'+S.img.slice(-30):''),S.logoClean!==false])}
 const aiOk=()=>S.mockAI&&S.mockAI.img&&S.mockAI.key===mockKey();
 function aiCanvas(){if(!aiOk())return null;if(aiImgSrc!==S.mockAI.img){aiImgSrc=S.mockAI.img;aiImg.onload=()=>draw();aiImg.src=S.mockAI.img}return aiImg.complete&&aiImg.naturalWidth?aiImg:null}
@@ -873,7 +938,7 @@ async function aiGo(){if(aiBusy)return;const s=mockStrip();if(!s){toast('Primero
     S.mockAI={img:o.toDataURL('image/jpeg',.86),key:mockKey(),t:Date.now()};aiView=true;$('#aiSt').textContent='Listo. Este mockup sale en la hoja.';queue()}
   catch(e){const net=/failed to fetch|networkerror|load failed/i.test(e.message||'');$('#aiSt').innerHTML='⚠️ '+(net?(location.hostname.endsWith('github.io')?'No hay conexión con el servidor de IA. Revisa tu internet e intenta de nuevo.':'Dentro de Claude la IA no puede conectarse. Abre la app en <b>bordalink.github.io/orden</b> para generar el mockup.'):esc(e.message))}
   finally{aiBusy=false;btn.disabled=false;paintAi()}}
-function paintAi(){const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has;const ok=aiOk();btn.textContent=ok?'✨ Generar otra versión':'✨ Mockup hiperrealista con IA';
+function paintAi(){$('#aiGo').hidden=true;$('#aiDraw').hidden=true;$('#aiSt').textContent='';aiView=false;return;const btn=$('#aiGo'),has=!!mockViews().length;btn.hidden=!has;const ok=aiOk();btn.textContent=ok?'✨ Generar otra versión':'✨ Mockup hiperrealista con IA';
   const dr=$('#aiDraw');dr.hidden=!ok;dr.textContent=aiView?'Ver boceto':'Ver foto con IA';
   if(S.mockAI&&S.mockAI.img&&!ok&&has&&!aiBusy)$('#aiSt').textContent='Cambiaste la prenda, el color o el logo: vuelve a generar el mockup con IA.'}
 $('#aiGo').onclick=aiGo;
