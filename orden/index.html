@@ -501,6 +501,7 @@ let raf;function queue(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=
 let dl=null;
 const fname=ext=>`Orden_${(S.folio||'sin-folio').replace(/[^\w-]/g,'')}_${(S.cliente||'cliente').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_')}.${ext}`;
 async function give(blob,name){
+  if(window.BordaApp){const fr=new FileReader();fr.onload=()=>{const b64=String(fr.result).split(',')[1];const r=BordaApp.save(b64,name,blob.type||'application/octet-stream');toast(r||'Guardado en Descargas')};fr.readAsDataURL(blob);return}
   if(dl){try{await dl.save({filename:name,data:blob});toast('Archivo listo')}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar aquí')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
@@ -511,7 +512,8 @@ $('#bPdf').onclick=()=>{
   const w=576,h=w*1435/1112;doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',18,(792-h)/2,w,h);
   give(doc.output('blob'),fname('pdf'));
 };
-$('#bPrint').onclick=()=>{try{window.print()}catch(e){}};
+$('#bPrint').onclick=()=>{if(window.BordaApp&&window.jspdf){draw();const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});const w=576,h=w*1435/1112;doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',18,(792-h)/2,w,h);const fr=new FileReader();fr.onload=()=>BordaApp.print(String(fr.result).split(',')[1],fname('pdf'));fr.readAsDataURL(doc.output('blob'));return}try{window.print()}catch(e){}};
+if(window.BordaApp){$('#bPrint').hidden=false;const bi=$('#bInstall');if(bi)bi.style.setProperty('display','none','important');$('#bPdf').insertAdjacentHTML('afterend','<button type="button" class="sec" id="bShare">📤 Compartir</button>');$('#bShare').onclick=()=>{if(!window.jspdf)return;draw();const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});const w=576,h=w*1435/1112;doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',18,(792-h)/2,w,h);const fr=new FileReader();fr.onload=()=>BordaApp.share(String(fr.result).split(',')[1],fname('pdf'),'application/pdf');fr.readAsDataURL(doc.output('blob'))}}
 $('#bNew').onclick=()=>{
   const n=(parseInt(S.folio,10)||0)+1;try{localStorage.setItem(KF,String(n))}catch(e){}
   S={...sample(),atiende:S.atiende,folio:String(n),fecha:today(),entrega:'',cliente:'',sinTel:false,diseno:'',modo:'pedido',bords:[blankB()],rows:[blankRow()]};
