@@ -679,7 +679,7 @@ function renderView(v){const fam=famOf(v.a.art),hex=gHex(v.a.color),L=logoCanvas
     // marcas para los otros bordados (sin imagen propia)
     bs.forEach((b,k)=>{if(k===0||!(b.desc||num(b.ancho)))return;const isBack=b.pos==='Espalda';if(v.back!==isBack&&['tee','polo','shirt','jacket'].includes(fam))return;const pt=info.pts[b.pos];if(!pt)return;const r=Math.max(16,Math.min(pt[2]*.45,(num(b.ancho)||5)*info.pxcm/2));
       g.save();g.setLineDash([6,5]);g.strokeStyle='#ff3b6b';g.lineWidth=3;g.beginPath();g.arc(pt[0],pt[1],r,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#ff3b6b';g.font='700 20px Inter, sans-serif';g.textAlign='center';g.fillText(String(k+1),pt[0],pt[1]+7);g.restore()})}
-  if(v.back){g.save();g.fillStyle='rgba(0,0,0,.55)';g.font='700 22px Inter, sans-serif';g.textAlign='center';g.fillText('ESPALDA',300,592);g.restore()}
+  if(v.back&&!window._noLbl){g.save();g.fillStyle='rgba(0,0,0,.55)';g.font='700 22px Inter, sans-serif';g.textAlign='center';g.fillText('ESPALDA',300,592);g.restore()}
   mkCache.key=key;mkCache.cv=c;return c}
 function mockStrip(){const vs=mockViews();if(!vs.length)return null;const cvs=vs.map(v=>{const c=renderView(v);const o=document.createElement('canvas');o.width=o.height=600;o.getContext('2d').drawImage(c,0,0);return o});
   const s=document.createElement('canvas');s.width=600*cvs.length;s.height=600;const g=s.getContext('2d');cvs.forEach((c,i)=>g.drawImage(c,i*600,0));return s}
@@ -1090,12 +1090,13 @@ function vidPickMime(){const L=['video/mp4;codecs=avc1.42E01E','video/mp4','vide
 const ease=x=>x<0?0:x>1?1:x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 /* recorta el fondo blanco de las fotos para poner la prenda sobre el escenario */
 function cutout(src){const c=document.createElement('canvas');c.width=c.height=600;const g=c.getContext('2d');g.drawImage(src,0,0);const d=g.getImageData(0,0,600,600),p=d.data,N=600*600;
+  {const cs=[0,599,599*600,599*600+599];if(cs.some(i=>p[i*4+3]<20)){c._lp=src._lp;return c}} // ya trae fondo transparente: no recortar
   const isW=i=>{const o=i*4;if(p[o+3]<20)return true;const r=p[o],gg=p[o+1],b=p[o+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);return mn>232&&mx-mn<18};
   const m=new Uint8Array(N),st=[];const push=i=>{if(!m[i]&&isW(i)){m[i]=1;st.push(i)}};for(let x=0;x<600;x++){push(x);push(599*600+x)}for(let y=0;y<600;y++){push(y*600);push(y*600+599)}
   while(st.length){const q=st.pop(),x=q%600,y=(q/600)|0;if(x>0)push(q-1);if(x<599)push(q+1);if(y>0)push(q-600);if(y<599)push(q+600)}
   for(let i=0;i<N;i++)if(m[i])p[i*4+3]=0;else{const x=i%600,y=(i/600)|0;let n=0;if(x>0&&m[i-1])n++;if(x<599&&m[i+1])n++;if(y>0&&m[i-600])n++;if(y<599&&m[i+600])n++;if(n)p[i*4+3]=Math.round(p[i*4+3]*(1-n*.2))}
   g.putImageData(d,0,0);c._lp=src._lp;return c}
-function vidFrames(){return mockViews().map(v=>{const src=renderView(v);const c=cutout(src);c._back=v.back;return c})}
+function vidFrames(){return mockViews().map(v=>{window._noLbl=1;mkCache.key='';const src=renderView(v);window._noLbl=0;mkCache.key='';const c=cutout(src);c._back=v.back;return c})}
 /* escenarios: ambiente desenfocado, como foto con fondo fuera de foco */
 function sceneCanvas(kind,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)},C=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()},LG=(y0,y1,stops)=>{const l=g.createLinearGradient(0,y0,0,y1);stops.forEach(([o,cl])=>l.addColorStop(o,cl));return l};
