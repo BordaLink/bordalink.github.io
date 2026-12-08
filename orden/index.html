@@ -54,8 +54,9 @@ textarea{min-height:70px;resize:vertical}
 .calc{font-size:14px;color:var(--mute)}
 .calc b{color:var(--ink)}
 .prev{position:sticky;top:16px;align-self:start}
-.paper{display:flex;justify-content:center}
-canvas{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 80px);background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(10,20,60,.25)}
+.paper{display:flex;justify-content:center;position:relative}#cv{width:100%;cursor:zoom-in}.zhint{text-align:center;font-size:12.5px;color:var(--mute);margin-top:6px}
+.zoomv{position:fixed;inset:0;z-index:99990;background:#05060f;display:flex;flex-direction:column}.zoomv[hidden]{display:none}.zbar{display:flex;gap:8px;justify-content:center;align-items:center;padding:10px;flex-wrap:wrap}.zbar button{min-width:48px;min-height:44px;border-radius:12px;border:1px solid rgba(168,85,247,.5);background:#140a33;color:#fff;font:700 16px Inter,sans-serif;cursor:pointer;padding:0 14px}.zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;text-align:center}.zscroll img{display:inline-block;background:#fff;border-radius:6px;margin:8px auto 40px;max-width:none}
+canvas{display:block;width:auto;height:auto;max-width:100%;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(10,20,60,.25)}
 .note{font-size:13px;color:var(--mute);margin:10px 2px 0}
 .warn{color:#c62828;font-weight:600}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111833;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -254,6 +255,7 @@ body.locked{overflow:hidden}
 <button type="button" class="fabH" id="fabH">📄 Ver hoja</button>
 <div class="prev" id="hojaPrev">
   <div class="paper"><canvas id="cv" width="2224" height="2870" aria-label="Vista previa de la orden de trabajo"></canvas></div>
+  <p class="zhint">🔍 Toca la hoja para verla en grande</p>
   <p class="note" id="dlNote">El PDF sale en tamaño carta, listo para imprimir. Los datos se guardan en este navegador mientras trabajas.</p>
 </div>
 </div>
@@ -266,6 +268,7 @@ body.locked{overflow:hidden}
 <div class="modal" id="dirModal" hidden><div class="mbox wide"><div class="mhead"><b id="dirTitle">📂 Carpeta</b><button type="button" class="x" id="dirClose" aria-label="Cerrar">✕</button></div>
   <div class="mtools"><input id="dirQ" placeholder="Buscar archivo…"><button type="button" class="sec" id="dirOther">Otra carpeta</button></div><p class="note" id="dirCount"></p><div class="dirlist" id="dirList"></div></div></div>
 <div class="modal" id="vigModal" hidden><div class="mbox"><div class="mhead"><b>🛡️ Vigilancia de esta PC</b><button type="button" class="x" id="vigClose" aria-label="Cerrar">✕</button></div><div id="vigBody"></div><div class="mfoot"><button type="button" class="pri" id="vigSave">Guardar</button></div></div></div>
+<div class="zoomv" id="zoomV" hidden><div class="zbar"><button type="button" id="zOut" aria-label="Alejar">−</button><button type="button" id="zFit">Ajustar</button><button type="button" id="zIn" aria-label="Acercar">+</button><button type="button" id="zClose">✕ Cerrar</button></div><div class="zscroll" id="zScroll"><img id="zImg" alt="Hoja de la orden en grande"></div></div>
 <div class="modal" id="vidModal" hidden><div class="mbox"><div class="mhead"><b>🎥 Video para el cliente</b><button type="button" class="x" id="vidClose" aria-label="Cerrar">✕</button></div><div id="vidBody"></div></div></div>
 <div class="modal" id="catModal" hidden><div class="mbox wide"><div class="mhead"><b>📚 Fotos del catálogo</b><button type="button" class="x" id="catClose" aria-label="Cerrar">✕</button></div><p class="note" id="catNote"></p><input id="catQ" placeholder="Buscar prenda o código…" style="width:100%;margin:6px 0 4px"><div id="catList"></div></div></div>
 <div class="modal" id="otModal" hidden><div class="mbox wide"><div class="mhead"><b>☁️ Órdenes guardadas</b><button type="button" class="x" id="otClose" aria-label="Cerrar">✕</button></div><div id="otBody"></div></div></div>
@@ -1047,6 +1050,14 @@ $('#labBox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.tar)re
 $('#labBox').addEventListener('click',e=>{if(e.target.id!=='labUse')return;if(!S.bords.length)S.bords=[blankB()];S.bords[0].precio=e.target.dataset.v;renderBords();queue();toast('Precio del bordado 1: '+money(num(e.target.dataset.v)))});
 
 
+
+
+/* ver la hoja en grande */
+{let zw=1;const fit=()=>{const sc=$('#zScroll');const w=sc.clientWidth-16,h=sc.clientHeight-50;zw=Math.min(w/1112,h/1435);if(zw*1112<w*.9&&window.innerWidth<700)zw=w/1112;apply()};
+  const apply=()=>{const im=$('#zImg');im.style.width=Math.round(1112*zw)+'px'};
+  $('#cv').addEventListener('click',()=>{draw();$('#zImg').src=$('#cv').toDataURL('image/jpeg',.92);$('#zoomV').hidden=false;zw=window.innerWidth<700?(window.innerWidth-16)/1112:Math.min((window.innerWidth-40)/1112,(window.innerHeight-120)/1435*1.6);apply()});
+  $('#zIn').onclick=()=>{zw=Math.min(3,zw*1.25);apply()};$('#zOut').onclick=()=>{zw=Math.max(.3,zw/1.25);apply()};$('#zFit').onclick=fit;
+  $('#zClose').onclick=()=>{$('#zoomV').hidden=true};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoomV').hidden=true})}
 
 /* ================= Prompts automáticos según el giro (para foto/video con IA) ================= */
 const GIRO={
