@@ -97,13 +97,15 @@ footer #cam{background:#ffffff14;border:1px solid #ffffff22}
 #ini img{width:150px;height:150px}
 #ini h1{text-transform:uppercase;letter-spacing:6px;font-size:30px}
 #ini p{color:#b8b0e8;font-size:14px;max-width:320px;line-height:1.5}
+#ini #b-inst{background:#ffffff14;border:1px solid #ffffff33;font-size:14px;padding:12px 24px}
+#inst-ayuda{font-size:13px!important;color:#e9e4ff!important;background:#ffffff10;border-radius:14px;padding:12px 14px;text-align:left}
 #ini button{background:linear-gradient(135deg,#7c3aed,#2563eb);border:0;border-radius:99px;padding:15px 34px;font-weight:800;font-size:16px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;border:1px solid #ffffff22;padding:10px 16px;border-radius:12px;font-size:13px;z-index:40;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 </style>
 </head>
 <body>
-<div id="ini"><img src="asistente-512.png" alt=""><h1 class="ain">Asistente</h1><p>Tu asistente con IA para cualquier negocio: guía a tu equipo paso a paso, se acuerda de todo y arma tu propio manual.<br><b style="color:#e879f9">Tu propia experiencia trabajando para ti.</b></p><button id="b-ini">Iniciar</button></div>
+<div id="ini"><img src="asistente-512.png" alt=""><h1 class="ain">Asistente</h1><p>Tu asistente con IA para cualquier negocio: guía a tu equipo paso a paso, se acuerda de todo y arma tu propio manual.<br><b style="color:#e879f9">Tu propia experiencia trabajando para ti.</b></p><button id="b-ini">Iniciar</button><button id="b-inst" hidden>📲 Instalar Link en mi celular</button><p id="inst-ayuda" hidden></p></div>
 <div id="app">
   <header>
     <svg class="lg" viewBox="10 20 240 160" aria-hidden="true"><defs><clipPath id="hc"><rect x="100" y="115" width="60" height="60"/></clipPath></defs><g fill="none" stroke-width="26"><circle cx="90" cy="100" r="62" stroke="#8b5cf6"/><circle cx="170" cy="100" r="62" stroke="#0a0820" stroke-width="38"/><circle cx="170" cy="100" r="62" stroke="#e879f9"/><g clip-path="url(#hc)"><circle cx="90" cy="100" r="62" stroke="#0a0820" stroke-width="38"/><circle cx="90" cy="100" r="62" stroke="#8b5cf6"/></g></g></svg>
@@ -466,6 +468,16 @@ function angelInfo(){hoja('<h2>👼 Ángel de la guarda</h2><p class="s">'+AIN()
   +'<button class="btm" id="g-ok">Entendido, activar</button><button class="btg" data-x>Cancelar</button>')}
 
 /* ---------- eventos ---------- */
+/* ---------- instalar como app ---------- */
+let instEv=null;const yaApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ua=navigator.userAgent,enApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|Claude/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua);
+function ayudaInst(){const a=$('#inst-ayuda');if(!a)return;a.hidden=false;
+  a.innerHTML=enApp?'Estás dentro de otra app (WhatsApp, Claude…). Toca los <b>3 puntitos</b> y elige <b>"Abrir en Chrome"</b>. Ahí te va a salir el botón para instalar.'
+  :ios?'En iPhone: toca <b>Compartir</b> (cuadrito con flecha) y luego <b>"Agregar a inicio"</b>.'
+  :'Toca los <b>3 puntitos</b> de Chrome (arriba a la derecha) y elige <b>"Instalar app"</b> o <b>"Agregar a pantalla principal"</b>.'}
+if(!yaApp&&$('#b-inst')){$('#b-inst').hidden=false;$('#b-inst').onclick=async()=>{if(instEv){instEv.prompt();const r=await instEv.userChoice;instEv=null;if(r.outcome==='accepted'){$('#b-inst').textContent='✅ Instalado. Ábrelo desde el ícono';$('#inst-ayuda').hidden=true}}else ayudaInst()}}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;const b=$('#b-inst');if(b){b.hidden=false;b.textContent='📲 Instalar Link en mi celular'}});
+addEventListener('appinstalled',()=>{const b=$('#b-inst');if(b)b.textContent='✅ Instalado. Ábrelo desde el ícono'});
 $('#b-ini').onclick=async()=>{aCtx();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}$('#ini').remove();
   siguePaso();syncIA();
   pintaTg();recAjustar();jalar(true).then(()=>{if(!J.hist.length&&tieneIA()&&LS.get('jv-ai')){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+AIN()+'. Dime qué necesitas recordar o pregúntame por tu taller.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}revisar();alAbrir()})};
