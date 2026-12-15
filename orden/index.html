@@ -183,23 +183,7 @@ body.locked{overflow:hidden}
 
 <div class="wrap">
 <form id="f" autocomplete="off">
-  <fieldset data-et="tipo"><legend>1 · ¿Pedido o cotización?</legend>
-    <div class="seg">
-      <label class="chk"><input type="radio" name="modo" value="pedido" data-k="modo"> Pedido</label>
-      <label class="chk"><input type="radio" name="modo" value="cotizacion" data-k="modo"> Cotización con opciones</label>
-    </div>
-    <p class="note" style="margin-top:8px">En cotización, cada renglón es una opción y el total se calcula por opción.</p>
-  </fieldset>
-
-  <fieldset data-et="tipo"><legend>2 · ¿Bordado o estampado? · ¿Cómo se envía?</legend>
-    <div class="g">
-      <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
-      <label class="chk"><input type="checkbox" data-k="sDtf"> DTF plotter textil</label>
-      <label class="chk"><input type="checkbox" data-k="sMail"> Correo</label>
-      <label class="chk"><input type="checkbox" data-k="sWa"> WhatsApp</label>
-    </div>
-  </fieldset>
-  <fieldset><legend>3 · Datos del cliente</legend>
+  <fieldset data-et="tipo"><legend>1 · Datos del cliente</legend>
     <div class="g">
       <label>Atiende<input data-k="atiende" list="dlAt"></label>
       <label>Folio<input data-k="folio" inputmode="numeric"></label>
@@ -212,6 +196,23 @@ body.locked{overflow:hidden}
       <label class="full">Giro del negocio <small style="color:#86efac">(no sale en la hoja · arma el video y el prompt)</small><select data-k="giro"><option value="">— Elige el giro —</option><option value="gimnasio">Gimnasio / entrenador</option><option value="escuela">Escuela / uniformes escolares</option><option value="inmobiliaria">Bienes raíces / inmobiliaria</option><option value="restaurante">Restaurante / cafetería</option><option value="hotel">Hotel / playa / turismo</option><option value="nautico">Náutico / yates / marina</option><option value="aviacion">Aviación / aeropuerto</option><option value="taller">Taller mecánico / industrial</option><option value="oficina">Oficina / corporativo</option><option value="clinica">Clínica / consultorio / farmacia</option><option value="obra">Construcción</option><option value="deporte">Equipo deportivo / liga</option><option value="evento">Evento / boda / XV años</option><option value="tienda">Tienda / comercio</option><option value="seguridad">Seguridad / vigilancia</option><option value="iglesia">Iglesia / asociación</option><option value="gobierno">Gobierno / institución</option></select></label>
     </div>
   </fieldset>
+  <fieldset data-et="tipo"><legend>2 · ¿Pedido o cotización?</legend>
+    <div class="seg">
+      <label class="chk"><input type="radio" name="modo" value="pedido" data-k="modo"> Pedido</label>
+      <label class="chk"><input type="radio" name="modo" value="cotizacion" data-k="modo"> Cotización con opciones</label>
+    </div>
+    <p class="note" style="margin-top:8px">En cotización, cada renglón es una opción y el total se calcula por opción.</p>
+  </fieldset>
+
+  <fieldset data-et="tipo"><legend>3 · ¿Bordado o estampado? · ¿Cómo se envía?</legend>
+    <div class="g">
+      <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
+      <label class="chk"><input type="checkbox" data-k="sDtf"> DTF plotter textil</label>
+      <label class="chk"><input type="checkbox" data-k="sMail"> Correo</label>
+      <label class="chk"><input type="checkbox" data-k="sWa"> WhatsApp</label>
+    </div>
+  </fieldset>
+  
 
   <fieldset><legend>4 · Logo que quiere bordar</legend>
     <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
@@ -1287,10 +1288,10 @@ else{$('#bPrint').hidden=false}
   if(tipo.length)groups.push(tipo);
   fs.forEach(x=>{if(x.dataset.et!=='tipo')groups.push([x])});
   const label=g=>{const l=nm(g[0].querySelector('legend').textContent);
-    if(g[0].dataset.et==='tipo')return['1','Tipo de trabajo'];
+    if(g[0].dataset.et==='tipo')return['1','Cliente y trabajo'];
     if(/laboratorio/i.test(l))return['🧪','Laboratorio'];
     const m=l.match(/^(\d+)\s*·\s*(.*)$/);const n=m?m[1]:'',t=m?m[2]:l;
-    const s={'3':'Cliente','4':'Logo','5':'Prenda y piezas','6':'Archivo DST','7':'Posición y tamaño','8':'Observaciones'}[n]||t;return[n==='3'?'2':n==='4'?'3':n==='5'?'4':n==='6'?'5':n==='7'?'6':n==='8'?'7':n,s]};
+    const s={'4':['2','Logo'],'5':['3','Prenda y piezas'],'6':['4','Archivo DST'],'7':['5','Posición y tamaño'],'8':['6','Observaciones']}[n]||[n,t];return s};
   const step=document.createElement('div');step.className='stepper';step.setAttribute('role','tablist');
   const box=document.createElement('div');box.className='stages';
   const nav=document.createElement('div');nav.className='stnav';
