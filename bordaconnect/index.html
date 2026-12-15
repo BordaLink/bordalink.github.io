@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#04060d">
 <meta name="description" content="Envía tus diseños DST a la bordadora desde cualquier lugar.">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="../icon-192.png">
-<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="bc-192.png">
+<link rel="apple-touch-icon" href="bc-apple-180.png">
 <style>
 :root{--bg:#04060d;--card:#0b1020;--line:#1b2440;--tx:#e8ecff;--mut:#8a93b8;--az:#2f8bff;--az2:#5fd0ff;--na:#ff8a1f;--am:#ffd23f;--ro:#ff4d5e;--ve:#2fd47a}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -17,7 +17,7 @@ body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))
   background:radial-gradient(900px 500px at 50% -180px,#0f2a5a55,transparent 70%),var(--bg)}
 .w{max-width:520px;margin:0 auto;padding:0 16px}
 header{display:flex;align-items:center;gap:12px;padding:18px 0 14px}
-header img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 18px #2f8bff66}
+header .marca{height:58px;width:auto;max-width:78%;display:block}
 header h1{font-size:22px;font-weight:800;letter-spacing:.3px}
 header h1 b{background:linear-gradient(90deg,var(--az2),var(--az));-webkit-background-clip:text;background-clip:text;color:transparent}
 header small{display:block;color:var(--mut);font-size:12px;font-weight:500;letter-spacing:.4px}
@@ -77,8 +77,7 @@ h2{font-size:14px;color:var(--mut);font-weight:700;letter-spacing:.6px;text-tran
 <body>
 <div class="w">
   <header>
-    <img src="../icon-192.png" alt="BordaConnect">
-    <div><h1>Borda<b>Connect</b></h1><small>TUS DISEÑOS A LA BORDADORA</small></div>
+    <img class="marca" src="bc-logo.png" alt="BordaConnect · Conecta. Transfiere. Borda.">
     <div class="sp"></div>
     <button class="ib hide" id="salir">Salir</button>
   </header>
