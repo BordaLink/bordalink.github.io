@@ -183,7 +183,23 @@ body.locked{overflow:hidden}
 
 <div class="wrap">
 <form id="f" autocomplete="off">
-  <fieldset><legend>1 · Datos del cliente</legend>
+  <fieldset data-et="tipo"><legend>1 · ¿Pedido o cotización?</legend>
+    <div class="seg">
+      <label class="chk"><input type="radio" name="modo" value="pedido" data-k="modo"> Pedido</label>
+      <label class="chk"><input type="radio" name="modo" value="cotizacion" data-k="modo"> Cotización con opciones</label>
+    </div>
+    <p class="note" style="margin-top:8px">En cotización, cada renglón es una opción y el total se calcula por opción.</p>
+  </fieldset>
+
+  <fieldset data-et="tipo"><legend>2 · ¿Bordado o estampado? · ¿Cómo se envía?</legend>
+    <div class="g">
+      <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
+      <label class="chk"><input type="checkbox" data-k="sDtf"> DTF plotter textil</label>
+      <label class="chk"><input type="checkbox" data-k="sMail"> Correo</label>
+      <label class="chk"><input type="checkbox" data-k="sWa"> WhatsApp</label>
+    </div>
+  </fieldset>
+  <fieldset><legend>3 · Datos del cliente</legend>
     <div class="g">
       <label>Atiende<input data-k="atiende" list="dlAt"></label>
       <label>Folio<input data-k="folio" inputmode="numeric"></label>
@@ -197,13 +213,13 @@ body.locked{overflow:hidden}
     </div>
   </fieldset>
 
-  <fieldset><legend>2 · Logo que quiere bordar</legend>
+  <fieldset><legend>4 · Logo que quiere bordar</legend>
     <label>Logo del cliente (JPG / PNG)<input type="file" id="img" accept="image/*"></label>
     <label class="chk" style="margin-top:10px"><input type="checkbox" data-k="logoClean"> Quitar el fondo blanco del logo</label>
     <button type="button" class="add" id="delImg">Quitar logo</button>
   </fieldset>
 
-  <fieldset><legend>3 · ¿En qué prenda y cuántas piezas?</legend>
+  <fieldset><legend>5 · ¿En qué prenda y cuántas piezas?</legend>
     <label class="chk"><input type="checkbox" data-k="sumarBord"> Sumar el bordado al precio de cada prenda</label>
     <div id="rows"></div>
     <button type="button" class="add" id="addR">+ Agregar renglón</button>
@@ -217,9 +233,9 @@ body.locked{overflow:hidden}
     <p class="note" id="aiSt"></p>
   </fieldset>
 
-  <fieldset class="dstfs"><legend>4 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
+  <fieldset class="dstfs"><legend>6 · Archivo de bordado (DST) · opcional</legend><div id="dstbox"></div></fieldset>
 
-  <fieldset><legend>5 · Posición y tamaño de cada bordado</legend>
+  <fieldset><legend>7 · Posición y tamaño de cada bordado</legend>
     <div id="bords"></div>
     <button type="button" class="add" id="addB">+ Agregar bordado</button>
     <p class="calc" id="bTot"></p>
@@ -228,24 +244,11 @@ body.locked{overflow:hidden}
   <fieldset class="labfs"><legend>🧪 Laboratorio del ponchador <span class="labtag">interno · no sale en la hoja</span></legend>
     <div id="labBox"></div>
   </fieldset>
-  <fieldset><legend>6 · Servicio y contacto</legend>
-    <div class="g">
-      <label class="chk"><input type="checkbox" data-k="sBord"> Bordadora</label>
-      <label class="chk"><input type="checkbox" data-k="sDtf"> DTF plotter textil</label>
-      <label class="chk"><input type="checkbox" data-k="sMail"> Correo</label>
-      <label class="chk"><input type="checkbox" data-k="sWa"> WhatsApp</label>
-    </div>
-  </fieldset>
+  
 
-  <fieldset><legend>7 · Pedido o cotización</legend>
-    <div class="seg">
-      <label class="chk"><input type="radio" name="modo" value="pedido" data-k="modo"> Pedido</label>
-      <label class="chk"><input type="radio" name="modo" value="cotizacion" data-k="modo"> Cotización con opciones</label>
-    </div>
-    <p class="note" style="margin-top:8px">En cotización, cada renglón es una opción y el total se calcula por opción.</p>
-  </fieldset>
+  
 
-  <fieldset><legend>8 · Observaciones</legend>
+  <fieldset data-et="fin"><legend>8 · Observaciones</legend>
     <label class="chk"><input type="checkbox" data-k="autoObs"> Escribir el desglose de precios automáticamente</label>
     <label style="margin-top:10px">Notas adicionales<textarea data-k="obs"></textarea></label>
     <p class="note" id="obsWarn"></p>
@@ -1280,15 +1283,14 @@ else{$('#bPrint').hidden=false}
   const fs=[...f.querySelectorAll(':scope>fieldset')];
   const nm=t=>(t||'').replace(/\s+/g,' ').trim();
   // etapas: 1 cliente · 2 logo · 3 prenda · 4 DST · 5 posición · laboratorio · 6-8 cierre
-  const groups=[],cierre=[];
-  fs.forEach(x=>{const l=nm(x.querySelector('legend')&&x.querySelector('legend').textContent);
-    if(/^[678]\s*·/.test(l))cierre.push(x);else groups.push([x])});
-  if(cierre.length)groups.push(cierre);
+  const groups=[],tipo=fs.filter(x=>x.dataset.et==='tipo');
+  if(tipo.length)groups.push(tipo);
+  fs.forEach(x=>{if(x.dataset.et!=='tipo')groups.push([x])});
   const label=g=>{const l=nm(g[0].querySelector('legend').textContent);
-    if(g.length>1)return['✓','Cierre'];
+    if(g[0].dataset.et==='tipo')return['1','Tipo de trabajo'];
     if(/laboratorio/i.test(l))return['🧪','Laboratorio'];
     const m=l.match(/^(\d+)\s*·\s*(.*)$/);const n=m?m[1]:'',t=m?m[2]:l;
-    const s={'1':'Cliente','2':'Logo','3':'Prenda y piezas','4':'Archivo DST','5':'Posición y tamaño'}[n]||t;return[n,s]};
+    const s={'3':'Cliente','4':'Logo','5':'Prenda y piezas','6':'Archivo DST','7':'Posición y tamaño','8':'Observaciones'}[n]||t;return[n==='3'?'2':n==='4'?'3':n==='5'?'4':n==='6'?'5':n==='7'?'6':n==='8'?'7':n,s]};
   const step=document.createElement('div');step.className='stepper';step.setAttribute('role','tablist');
   const box=document.createElement('div');box.className='stages';
   const nav=document.createElement('div');nav.className='stnav';
