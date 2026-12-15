@@ -1232,7 +1232,7 @@ $('#bInstall').onclick=async()=>{
   if(instEv){instEv.prompt();try{const r=await instEv.userChoice;if(r.outcome==='accepted')toast('Instalando… búscala en tu escritorio')}catch(e){}instEv=null;return}
   instHelp('<b>Instalar en mi PC</b><br><br><b>Chrome:</b> menú <b>⋮</b> → <b>Transmitir, guardar y compartir</b> → <b>Instalar página como app</b>.<br><br><b>Edge:</b> menú <b>⋯</b> → <b>Aplicaciones</b> → <b>Instalar este sitio como aplicación</b>.<br><br>Si ya la habías puesto como acceso directo, primero bórralo: abre <b>chrome://apps</b>, clic derecho en el icono → <b>Quitar de Chrome</b>, recarga esta página y vuelve a intentar.')};
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;toast('Listo: ya quedó instalada en tu PC')});
-if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),3e5)}).catch(()=>{});{let had=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}had=true})}
 /* ---------- inicio ---------- */
 $('#dlCod').innerHTML=ARTS.map(a=>'<option value="'+a.cod+'">'+a.n+'</option>').join('');
 fillSimple();renderRows();renderBords();loadUp();
