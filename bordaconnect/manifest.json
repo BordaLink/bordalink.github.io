@@ -1,0 +1,24 @@
+{
+ "name": "BordaConnect · BordaLink",
+ "short_name": "BordaConnect",
+ "description": "Envía tus diseños DST a la bordadora desde cualquier lugar.",
+ "id": "/bordaconnect/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#04060d",
+ "theme_color": "#04060d",
+ "categories": ["productivity", "business"],
+ "icons": [
+  {"src": "../icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "../icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "../icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "share_target": {
+  "action": "./compartir",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {"files": [{"name": "dst", "accept": ["application/octet-stream", ".dst", ".DST"]}]}
+ }
+}

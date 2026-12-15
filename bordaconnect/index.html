@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BordaConnect</title>
+<meta name="theme-color" content="#04060d">
+<meta name="description" content="Envía tus diseños DST a la bordadora desde cualquier lugar.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+:root{--bg:#04060d;--card:#0b1020;--line:#1b2440;--tx:#e8ecff;--mut:#8a93b8;--az:#2f8bff;--az2:#5fd0ff;--na:#ff8a1f;--am:#ffd23f;--ro:#ff4d5e;--ve:#2fd47a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",Roboto,system-ui,sans-serif;min-height:100%}
+body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  background:radial-gradient(900px 500px at 50% -180px,#0f2a5a55,transparent 70%),var(--bg)}
+.w{max-width:520px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;gap:12px;padding:18px 0 14px}
+header img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 18px #2f8bff66}
+header h1{font-size:22px;font-weight:800;letter-spacing:.3px}
+header h1 b{background:linear-gradient(90deg,var(--az2),var(--az));-webkit-background-clip:text;background-clip:text;color:transparent}
+header small{display:block;color:var(--mut);font-size:12px;font-weight:500;letter-spacing:.4px}
+header .sp{flex:1}
+.ib{background:none;border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:8px 10px;font-size:13px;cursor:pointer}
+.card{background:linear-gradient(180deg,#0d1430,#0a0f22);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.maq{display:flex;align-items:center;gap:10px}
+.maq select{flex:1;background:#0f1631;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}
+.dot.on{background:var(--ve);box-shadow:0 0 10px var(--ve)}
+.dot.off{background:var(--ro)}
+.est{font-size:12px;color:var(--mut);margin-top:8px}
+.drop{border:2px dashed #2a3a6a;border-radius:18px;padding:26px 14px;text-align:center;cursor:pointer;transition:.2s}
+.drop:hover,.drop.dr{border-color:var(--az);background:#2f8bff12}
+.drop .big{font-size:40px}
+.drop b{display:block;font-size:17px;margin-top:6px}
+.drop span{color:var(--mut);font-size:13px}
+#pv{display:none}
+.pvbox{background:#05080f;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:4/3}
+canvas{max-width:100%;max-height:100%}
+.nm{font-weight:700;font-size:16px;margin:12px 0 2px;word-break:break-all}
+.stats{display:flex;gap:8px;margin-top:10px}
+.st{flex:1;background:#0f1631;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.st b{display:block;font-size:16px}
+.st span{font-size:11px;color:var(--mut)}
+.btn{width:100%;border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:800;color:#fff;cursor:pointer;margin-top:14px;
+  background:linear-gradient(90deg,var(--az),#7a5cff);box-shadow:0 8px 24px #2f8bff44}
+.btn:disabled{opacity:.5}
+.btn.g{background:#141c38;box-shadow:none;font-weight:600;font-size:15px;padding:12px}
+h2{font-size:14px;color:var(--mut);font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:6px 2px 10px}
+.it{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.it .tx{flex:1;min-width:0}
+.it .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .tx small{color:var(--mut);font-size:12px}
+.bd{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.bd.p{background:#ffd23f22;color:var(--am)}.bd.r{background:#2fd47a22;color:var(--ve)}.bd.e{background:#ff4d5e22;color:var(--ro)}
+.x{background:none;border:0;color:var(--mut);font-size:16px;padding:6px;cursor:pointer}
+.vacio{color:var(--mut);font-size:13px;text-align:center;padding:12px}
+.f{margin-top:10px}.f label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.f input{width:100%;background:#0f1631;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
+.nota{font-size:12px;color:var(--mut);margin-top:10px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(120px);background:#141c38;border:1px solid var(--line);color:var(--tx);
+  padding:12px 16px;border-radius:14px;font-size:14px;transition:.3s;z-index:9;max-width:90%;text-align:center}
+#toast.on{transform:translateX(-50%) translateY(0)}
+.hide{display:none!important}
+.prog{height:6px;background:#141c38;border-radius:9px;overflow:hidden;margin-top:12px;display:none}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--az2),var(--az));transition:width .2s}
+#inst{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <header>
+    <img src="../icon-192.png" alt="BordaLink">
+    <div><h1>Borda<b>Connect</b></h1><small>BORDALINK · ENVÍO A LA BORDADORA</small></div>
+    <div class="sp"></div>
+    <button class="ib hide" id="salir">Salir</button>
+  </header>
+
+  <!-- entrar -->
+  <section class="card hide" id="login">
+    <h2>Entra con tu cuenta BordaLink</h2>
+    <div class="f"><label>Correo</label><input id="l-mail" type="email" autocomplete="username"></div>
+    <div class="f"><label>Contraseña</label><input id="l-pw" type="password" autocomplete="current-password"></div>
+    <button class="btn" id="l-ok">Entrar</button>
+    <p class="nota">Es la misma cuenta que usa la pantalla de tu bordadora.</p>
+  </section>
+
+  <div id="app" class="hide">
+    <section class="card">
+      <div class="maq"><span class="dot" id="dot"></span>
+        <select id="maq"><option value="1">Bordadora 1</option></select>
+      </div>
+      <div class="est" id="est">Buscando la pantalla…</div>
+    </section>
+
+    <section class="card">
+      <div class="drop" id="drop"><div class="big">🧵</div><b>Elige un diseño DST</b><span>Toca aquí o compártelo desde WhatsApp o Archivos</span></div>
+      <input type="file" id="file" accept=".dst,.DST" hidden>
+      <div id="pv">
+        <div class="pvbox"><canvas id="cv" width="800" height="600"></canvas></div>
+        <div class="nm" id="pv-nm"></div>
+        <div class="stats">
+          <div class="st"><b id="s-pt">–</b><span>puntadas</span></div>
+          <div class="st"><b id="s-col">–</b><span>colores</span></div>
+          <div class="st"><b id="s-tam">–</b><span>tamaño</span></div>
+        </div>
+        <div class="prog" id="prog"><i></i></div>
+        <button class="btn" id="enviar">Enviar a la bordadora</button>
+        <button class="btn g" id="otro">Elegir otro</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Enviados</h2>
+      <div id="lista"><div class="vacio">Aún no has enviado diseños.</div></div>
+    </section>
+
+    <button class="btn g" id="inst">📲 Instalar BordaConnect en el celular</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const SB_URL='https://ubfcnkqqbkgdowztlgnn.supabase.co',SB_KEY='sb_publishable_5RmtLPQGZqXGi73kkRCk7A_OcgDKSc2';
+const $=s=>document.querySelector(s);
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3200)}
+
+/* ---------- sesión (la misma de Link: bl-sb) ---------- */
+function ses(){try{return JSON.parse(LS.get('bl-sb'))}catch(e){return null}}
+function setSes(s){s?LS.set('bl-sb',JSON.stringify(s)):LS.del('bl-sb')}
+function guardaSes(d){const s={at:d.access_token,rt:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000-60000,uid:d.user&&d.user.id,email:d.user&&d.user.email};setSes(s);return s}
+async function auth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error_description||d.msg||d.message||('Error '+r.status));return d}
+async function token(){let s=ses();if(!s)return null;if(Date.now()>s.exp){try{s=guardaSes(await auth('token?grant_type=refresh_token',{refresh_token:s.rt}))}catch(e){setSes(null);pantalla();return null}}return s}
+async function api(path,opt={}){const s=await token();if(!s)throw new Error('Sin sesión');
+  const r=await fetch(SB_URL+path,Object.assign({},opt,{headers:Object.assign({apikey:SB_KEY,Authorization:'Bearer '+s.at},opt.headers||{})}));
+  if(r.status===401){setSes(null);pantalla();throw new Error('Tu sesión venció, entra de nuevo')}
+  if(!r.ok){const t=await r.text().catch(()=>'');throw new Error(t.slice(0,140)||('Error '+r.status))}
+  const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}
+
+function pantalla(){const s=ses();$('#login').classList.toggle('hide',!!s);$('#app').classList.toggle('hide',!s);$('#salir').classList.toggle('hide',!s);if(s){maquinas();historial()}}
+$('#l-ok').onclick=async e=>{const m=$('#l-mail').value.trim(),p=$('#l-pw').value;if(!m||!p){toast('Pon tu correo y contraseña');return}
+  e.target.disabled=true;e.target.textContent='Entrando…';
+  try{guardaSes(await auth('token?grant_type=password',{email:m,password:p}));$('#l-pw').value='';pantalla();toast('¡Listo! Ya puedes enviar diseños')}
+  catch(x){toast('No se pudo entrar: '+x.message)}finally{e.target.disabled=false;e.target.textContent='Entrar'}};
+$('#salir').onclick=()=>{if(confirm('¿Cerrar sesión en este celular?')){setSes(null);pantalla()}};
+
+/* ---------- máquina en línea ---------- */
+async function maquinas(){try{const L=await api('/rest/v1/maquina_estado?select=maquina,updated_at&order=maquina');
+    const sel=$('#maq'),act=sel.value||'1';
+    if(L.length){sel.innerHTML=L.map(m=>'<option value="'+m.maquina+'">Bordadora '+m.maquina+'</option>').join('');sel.value=L.some(m=>String(m.maquina)===act)?act:String(L[0].maquina)}
+    const m=L.find(x=>String(x.maquina)===sel.value);const hace=m?(Date.now()-new Date(m.updated_at))/1000:1e9;
+    const on=hace<120;$('#dot').className='dot '+(on?'on':'off');
+    $('#est').textContent=on?'Pantalla en línea: recibe tus diseños en segundos':m?('Pantalla sin conexión desde '+cuando(m.updated_at)+'. Los diseños esperan en la nube y se bajan solos cuando se conecte.'):'Esta pantalla todavía no se ha conectado a la nube.';
+  }catch(e){$('#est').textContent='No pude revisar la pantalla: '+e.message}}
+function cuando(t){const d=new Date(t),s=(Date.now()-d)/1000;if(s<60)return'hace un momento';if(s<3600)return'hace '+Math.round(s/60)+' min';if(s<86400)return'hace '+Math.round(s/3600)+' h';return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}
+$('#maq').onchange=maquinas;
+
+/* ---------- lector DST (vista previa) ---------- */
+const COL=['#2f8bff','#ff8a1f','#ffd23f','#ff4d5e','#2fd47a','#c86bff','#5fd0ff','#ff6fb5','#e8ecff','#9bdc3a'];
+function leerDST(buf){const b=new Uint8Array(buf);if(b.length<515)throw new Error('El archivo es muy chico para ser DST');
+  const h=String.fromCharCode(...b.slice(0,3));if(h!=='LA:')throw new Error('No parece un archivo DST (no empieza con LA:)');
+  let x=0,y=0,pts=[],n=0,c=0,minx=0,maxx=0,miny=0,maxy=0;
+  for(let i=512;i+2<b.length;i+=3){const b0=b[i],b1=b[i+1],b2=b[i+2];if(b2===0xF3)break;
+    let dx=0,dy=0;
+    if(b0&1)dx+=1;if(b0&2)dx-=1;if(b0&4)dx+=9;if(b0&8)dx-=9;if(b0&128)dy+=1;if(b0&64)dy-=1;if(b0&32)dy+=9;if(b0&16)dy-=9;
+    if(b1&1)dx+=3;if(b1&2)dx-=3;if(b1&4)dx+=27;if(b1&8)dx-=27;if(b1&128)dy+=3;if(b1&64)dy-=3;if(b1&32)dy+=27;if(b1&16)dy-=27;
+    if(b2&4)dx+=81;if(b2&8)dx-=81;if(b2&32)dy+=81;if(b2&16)dy-=81;
+    x+=dx;y+=dy;
+    if((b2&0xC3)===0xC3){c++;pts.push([x,y,c,2]);continue}
+    const salto=!!(b2&0x80);pts.push([x,y,c,salto?1:0]);if(!salto){n++;minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)}}
+  return{pts,puntadas:n,colores:c+1,ancho:(maxx-minx)/100,alto:(maxy-miny)/100,minx,maxx,miny,maxy}}
+function dibujar(d){const cv=$('#cv'),g=cv.getContext('2d');g.fillStyle='#05080f';g.fillRect(0,0,cv.width,cv.height);
+  const w=Math.max(1,d.maxx-d.minx),hh=Math.max(1,d.maxy-d.miny),k=Math.min((cv.width-60)/w,(cv.height-60)/hh);
+  const ox=(cv.width-w*k)/2-d.minx*k,oy=(cv.height+hh*k)/2+d.miny*k;
+  g.lineWidth=Math.max(1.2,k*3);g.lineCap='round';g.lineJoin='round';
+  let px=null,py=null,cc=-1;
+  for(const[x,y,c,t]of d.pts){const X=ox+x*k,Y=oy-y*k;
+    if(c!==cc){if(cc>=0)g.stroke();cc=c;g.strokeStyle=COL[c%COL.length];g.beginPath();if(px!==null)g.moveTo(px,py)}
+    if(t===0&&px!==null)g.lineTo(X,Y);else g.moveTo(X,Y);px=X;py=Y}
+  g.stroke()}
+
+/* ---------- elegir y enviar ---------- */
+let archivo=null;
+function nombreSeguro(n){n=n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ._-]/g,'').replace(/\.dst$/i,'').trim()||'Diseno';
+  if(n.length>24)n=n.slice(0,24).trim();return n+'.DST'}
+async function cargar(f){if(!f)return;
+  if(!/\.dst$/i.test(f.name)){toast('Solo archivos .DST');return}
+  if(f.size>2*1024*1024){toast('El DST pesa más de 2 MB');return}
+  try{const d=leerDST(await f.arrayBuffer());archivo=f;
+    $('#drop').classList.add('hide');$('#pv').style.display='block';
+    $('#pv-nm').textContent=nombreSeguro(f.name);
+    $('#s-pt').textContent=d.puntadas.toLocaleString('es-MX');$('#s-col').textContent=d.colores;
+    $('#s-tam').textContent=d.ancho.toFixed(1)+'×'+d.alto.toFixed(1)+' cm';dibujar(d)}
+  catch(x){toast(x.message)}}
+function limpiar(){archivo=null;$('#pv').style.display='none';$('#drop').classList.remove('hide');$('#file').value='';$('#prog').style.display='none'}
+$('#drop').onclick=()=>$('#file').click();
+$('#file').onchange=e=>cargar(e.target.files[0]);
+$('#otro').onclick=limpiar;
+['dragenter','dragover'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.add('dr')}));
+['dragleave','drop'].forEach(ev=>$('#drop').addEventListener(ev,e=>{e.preventDefault();$('#drop').classList.remove('dr')}));
+$('#drop').addEventListener('drop',e=>cargar(e.dataTransfer.files[0]));
+
+function subir(url,cuerpo,at){return new Promise((ok,mal)=>{const x=new XMLHttpRequest();x.open('POST',url);
+  x.setRequestHeader('apikey',SB_KEY);x.setRequestHeader('Authorization','Bearer '+at);x.setRequestHeader('Content-Type','application/octet-stream');
+  x.upload.onprogress=e=>{if(e.lengthComputable)$('#prog i').style.width=(e.loaded/e.total*100)+'%'};
+  x.onload=()=>x.status<300?ok():mal(new Error(x.responseText.slice(0,140)||('Error '+x.status)));x.onerror=()=>mal(new Error('Sin internet'));x.send(cuerpo)})}
+$('#enviar').onclick=async e=>{if(!archivo)return;const b=e.target;b.disabled=true;b.textContent='Enviando…';
+  $('#prog').style.display='block';$('#prog i').style.width='0';
+  try{const s=await token();if(!s)throw new Error('Entra de nuevo');
+    const nom=nombreSeguro(archivo.name),ruta=s.uid+'/'+Date.now()+'-'+nom.replace(/ /g,'_');
+    await subir(SB_URL+'/storage/v1/object/dst/'+ruta,archivo,s.at);
+    await api('/rest/v1/envios_dst',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({maquina:+$('#maq').value,nombre:nom,ruta,tamano:archivo.size})});
+    toast('📤 Enviado. La bordadora lo recibe en unos segundos');limpiar();historial()}
+  catch(x){toast('No se pudo enviar: '+x.message)}
+  finally{b.disabled=false;b.textContent='Enviar a la bordadora'}};
+
+/* ---------- historial ---------- */
+let tH=null;
+async function historial(){clearTimeout(tH);
+  try{const L=await api('/rest/v1/envios_dst?select=id,nombre,ruta,estado,error,creado,recibido,maquina&order=creado.desc&limit=20');
+    $('#lista').innerHTML=L.length?L.map(e=>{const bd=e.estado==='recibido'?'<span class="bd r">✓ En la bordadora</span>':e.estado==='error'?'<span class="bd e">✕ Error</span>':'<span class="bd p">⏳ En camino</span>';
+      return'<div class="it" data-id="'+e.id+'" data-ruta="'+esc(e.ruta)+'"><div class="tx"><b>'+esc(e.nombre)+'</b><small>Bordadora '+e.maquina+' · '+cuando(e.creado)+(e.error?' · '+esc(e.error):'')+'</small></div>'+bd+'<button class="x" title="Quitar">✕</button></div>'}).join('')
+      :'<div class="vacio">Aún no has enviado diseños.</div>';
+    if(L.some(e=>e.estado==='pendiente')&&document.visibilityState==='visible')tH=setTimeout(()=>{historial();maquinas()},3000)}
+  catch(x){$('#lista').innerHTML='<div class="vacio">'+esc(x.message)+'</div>'}}
+$('#lista').onclick=async e=>{const it=e.target.closest('.it');if(!it||!e.target.closest('.x'))return;
+  if(!confirm('¿Quitar este envío de la lista? (Si ya llegó, el diseño se queda en la bordadora)'))return;
+  try{await api('/rest/v1/envios_dst?id=eq.'+it.dataset.id,{method:'DELETE'});await api('/storage/v1/object/dst/'+it.dataset.ruta,{method:'DELETE'}).catch(()=>{});historial()}
+  catch(x){toast(x.message)}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ses()){historial();maquinas()}});
+setInterval(()=>{if(ses()&&document.visibilityState==='visible')maquinas()},30000);
+
+/* ---------- llegó compartido desde WhatsApp / Archivos ---------- */
+async function compartido(){if(!location.search.includes('compartido'))return;history.replaceState(null,'',location.pathname);
+  try{const c=await caches.open('bordaconnect-compartido'),r=await c.match('compartido');if(!r)return;
+    const n=decodeURIComponent(r.headers.get('x-nombre')||'Diseno.DST');const f=new File([await r.blob()],n);await c.delete('compartido');cargar(f)}catch(e){}}
+
+/* ---------- instalar como app ---------- */
+let pedirInst=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedirInst=e;$('#inst').style.display='block'});
+$('#inst').onclick=async()=>{if(!pedirInst)return;pedirInst.prompt();await pedirInst.userChoice;pedirInst=null;$('#inst').style.display='none'};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+
+pantalla();compartido();
+</script>
+</body>
+</html>
