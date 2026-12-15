@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNum = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.bordalink.link'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bordalink.link'
+        minSdk 26
+        targetSdk 34
+        versionCode runNum
+        versionName "2.0." + runNum
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_PATH') ?: 'link.jks')
+            storePassword System.getenv('KS_PASS') ?: 'bordalink'
+            keyAlias 'link'
+            keyPassword System.getenv('KS_PASS') ?: 'bordalink'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

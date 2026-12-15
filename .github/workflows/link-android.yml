@@ -1,0 +1,79 @@
+name: Link Android (APK)
+
+on:
+  push:
+    branches: [link-android, main]
+    paths:
+      - 'android-link/**'
+      - '.github/workflows/link-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Recuperar llave de firma (privada, no se publica)
+        id: llave
+        uses: actions/cache@v4
+        with:
+          path: ~/.link-firma
+          key: link-firma-v1
+
+      - name: Firma
+        env:
+          KS_B64: ${{ secrets.LINK_KS_B64 }}
+          KS_SECRET_PASS: ${{ secrets.LINK_KS_PASS }}
+        run: |
+          mkdir -p ~/.link-firma
+          if [ -n "$KS_B64" ] && [ -n "$KS_SECRET_PASS" ]; then
+            echo "$KS_B64" | base64 -d > ~/.link-firma/link.jks
+            printf '%s' "$KS_SECRET_PASS" > ~/.link-firma/pass
+          elif [ ! -f ~/.link-firma/link.jks ]; then
+            openssl rand -base64 24 | tr -d '\n' > ~/.link-firma/pass
+            keytool -genkeypair -keystore ~/.link-firma/link.jks -storepass "$(cat ~/.link-firma/pass)" -keypass "$(cat ~/.link-firma/pass)" \
+              -alias link -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=BordaLink Link, O=BordaLink, L=Acapulco, C=MX"
+          fi
+          echo "KS_PATH=$HOME/.link-firma/link.jks" >> "$GITHUB_ENV"
+          echo "::add-mask::$(cat ~/.link-firma/pass)"
+          echo "KS_PASS=$(cat ~/.link-firma/pass)" >> "$GITHUB_ENV"
+
+      - name: Compilar APK
+        working-directory: android-link
+        run: gradle --no-daemon assembleRelease
+
+      - name: Preparar APK
+        run: cp android-link/app/build/outputs/apk/release/app-release.apk Link-BordaLink.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Link-BordaLink
+          path: Link-BordaLink.apk
+
+      - name: Publicar descarga
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: link-android
+          name: Link para Android
+          body: |
+            App de Link (asistente de voz de BordaLink) para Android.
+            Descarga Link-BordaLink.apk, ábrelo en el celular o la tablet y permite "instalar apps desconocidas".
+            Versión 2.0.${{ github.run_number }}
+          files: Link-BordaLink.apk
+          make_latest: false
+          overwrite_files: true
