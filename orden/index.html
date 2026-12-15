@@ -1238,5 +1238,99 @@ if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{dl=
 else{$('#bPrint').hidden=false}
 }
 </script>
+<style id="etapasCss">
+/* ===== Formulario por etapas (deslizar a la izquierda) + hoja completa a la vista ===== */
+.stepper{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
+.stepper::-webkit-scrollbar{display:none}
+.stepper button{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(5,6,18,.65);border:1px solid #2f3366;color:#9aa0c8;font:600 13.5px Inter,sans-serif;display:flex;align-items:center;gap:6px}
+.stepper button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1b1e3d;color:#c4b5fd;font-size:12px}
+.stepper button.on{color:#fff;border-color:#8b5cf6;background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(59,108,246,.45));box-shadow:0 6px 22px -8px rgba(124,58,237,.9)}
+.stepper button.on b{background:#fff;color:#5b21b6}
+.stepper button.done b{background:#16a34a;color:#fff}
+.stages{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;transition:height .25s}
+.stages::-webkit-scrollbar{display:none}
+.stage{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:14px;padding:0 2px 6px}
+.stnav{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.stnav button{min-width:120px}
+.stnav .stc{text-align:center;font:600 13px Inter,sans-serif;color:#9aa0c8}
+.stnav .stc b{color:#eef0ff;display:block;font-size:15px}
+.stnav button:disabled{opacity:.35;cursor:default}
+.swhint{text-align:center;font-size:12px;color:#7c82b0;margin:-6px 0 0}
+@media(min-width:901px){
+  header{padding:10px max(2vw,16px) 6px!important}
+  .logo{height:62px!important}
+  header h1{font-size:24px}
+  html,body{height:100%}
+  body{overflow:hidden}
+  .wrap{height:calc(100dvh - var(--hh,150px));padding:8px max(2vw,16px) 12px;grid-template-columns:minmax(0,560px) minmax(0,1fr);max-width:none;align-items:stretch}
+  #f{height:100%;min-height:0;gap:10px}
+  .stages{flex:1;min-height:0}
+  .stage{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3b3f7a transparent;padding-right:6px}
+  .prev{position:static;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center}
+  .prev .paper{flex:1;min-height:0;width:100%;align-items:flex-start}
+  #cv{width:auto!important;height:100%!important;max-width:100%;max-height:100%;object-fit:contain}
+  .prev .zhint{margin-top:4px}
+  #dlNote{display:none}
+}
+@media print{html,body{height:auto!important;overflow:visible!important}.wrap{height:auto!important}#cv{width:100%!important;height:auto!important;max-height:none!important}}
+</style>
+<script id="etapasJs">
+(function(){
+  const f=document.getElementById('f');if(!f||f.dataset.etapas)return;f.dataset.etapas=1;
+  const fs=[...f.querySelectorAll(':scope>fieldset')];
+  const nm=t=>(t||'').replace(/\s+/g,' ').trim();
+  // etapas: 1 cliente · 2 logo · 3 prenda · 4 DST · 5 posición · laboratorio · 6-8 cierre
+  const groups=[],cierre=[];
+  fs.forEach(x=>{const l=nm(x.querySelector('legend')&&x.querySelector('legend').textContent);
+    if(/^[678]\s*·/.test(l))cierre.push(x);else groups.push([x])});
+  if(cierre.length)groups.push(cierre);
+  const label=g=>{const l=nm(g[0].querySelector('legend').textContent);
+    if(g.length>1)return['✓','Cierre'];
+    if(/laboratorio/i.test(l))return['🧪','Laboratorio'];
+    const m=l.match(/^(\d+)\s*·\s*(.*)$/);const n=m?m[1]:'',t=m?m[2]:l;
+    const s={'1':'Cliente','2':'Logo','3':'Prenda y piezas','4':'Archivo DST','5':'Posición y tamaño'}[n]||t;return[n,s]};
+  const step=document.createElement('div');step.className='stepper';step.setAttribute('role','tablist');
+  const box=document.createElement('div');box.className='stages';
+  const nav=document.createElement('div');nav.className='stnav';
+  nav.innerHTML='<button type="button" class="sec" id="stPrev">◀ Anterior</button><div class="stc" id="stC"></div><button type="button" class="pri" id="stNext">Siguiente ▶</button>';
+  const hint=document.createElement('p');hint.className='swhint';hint.textContent='Desliza a la izquierda para pasar a la siguiente etapa';
+  const stages=groups.map((g,i)=>{const s=document.createElement('section');s.className='stage';s.dataset.i=i;g.forEach(x=>s.appendChild(x));box.appendChild(s);
+    const [n,t]=label(g);const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.innerHTML='<b>'+n+'</b>'+t;b.onclick=()=>go(i);step.appendChild(b);s._t=t;return s});
+  f.prepend(step);step.after(box);box.after(nav);nav.after(hint);
+  let cur=0;const desk=matchMedia('(min-width:901px)'),fine=matchMedia('(pointer:fine)');
+  const fit=()=>{if(desk.matches){box.style.height='';return}const s=stages[cur];if(s)box.style.height=s.scrollHeight+'px'};
+  const filled=s=>[...s.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea')].some(e=>e.value&&e.value.trim());
+  function paint(){[...step.children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('done',i!==cur&&filled(stages[i]));b.setAttribute('aria-selected',i===cur)});
+    const c=step.children[cur];if(c)step.scrollTo({left:c.offsetLeft-step.clientWidth/2+c.offsetWidth/2,behavior:'smooth'});
+    document.getElementById('stC').innerHTML='<b>'+stages[cur]._t+'</b>Etapa '+(cur+1)+' de '+stages.length;
+    document.getElementById('stPrev').disabled=cur===0;
+    const nx=document.getElementById('stNext');nx.textContent=cur===stages.length-1?'✓ Listo':'Siguiente ▶';
+    fit()}
+  function go(i,focus){cur=Math.max(0,Math.min(stages.length-1,i));box.scrollTo({left:stages[cur].offsetLeft-box.offsetLeft,behavior:'smooth'});
+    paint();if(focus!==false&&fine.matches&&desk.matches){const el=stages[cur].querySelector('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]),textarea');if(el)setTimeout(()=>{try{el.focus({preventScroll:true})}catch(e){}},350)}}
+  document.getElementById('stPrev').onclick=()=>go(cur-1);
+  document.getElementById('stNext').onclick=()=>{if(cur===stages.length-1){const t=document.getElementById('bPdf');t&&t.focus();return}go(cur+1)};
+  let tm;box.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const i=Math.round(box.scrollLeft/box.clientWidth);if(i!==cur){cur=i;paint()}},90)},{passive:true});
+  // si con Tab el cursor brinca a otra etapa, la sigue
+  f.addEventListener('focusin',e=>{const s=e.target.closest('.stage');if(s&&+s.dataset.i!==cur)go(+s.dataset.i,false)});
+  // atajos: Alt+→ / Alt+← (o PageDown / PageUp fuera de un campo de texto)
+  addEventListener('keydown',e=>{if(document.querySelector('.modal:not([hidden]),.lock:not([hidden]),.zoomv:not([hidden])'))return;
+    if(e.altKey&&e.key==='ArrowRight'){e.preventDefault();go(cur+1)}else if(e.altKey&&e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+  // arrastrar con el mouse también desliza
+  let dx=null,sl=0,mv=false;
+  box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('input,select,textarea,button,label,a,canvas,img,video,[contenteditable]'))return;dx=e.clientX;sl=box.scrollLeft;mv=false;box.style.scrollSnapType='none';box.style.scrollBehavior='auto'});
+  addEventListener('pointermove',e=>{if(dx===null)return;const d=e.clientX-dx;if(Math.abs(d)>6)mv=true;box.scrollLeft=sl-d});
+  addEventListener('pointerup',e=>{if(dx===null)return;const d=e.clientX-dx;dx=null;box.style.scrollSnapType='';box.style.scrollBehavior='';
+    if(mv)go(cur+(d<-60?1:d>60?-1:0),false)});
+  // altura de la etapa en celular y medida del encabezado en PC
+  const hd=document.querySelector('header');
+  const hh=()=>{if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');fit()};
+  addEventListener('resize',()=>{hh();box.scrollLeft=stages[cur].offsetLeft-box.offsetLeft});
+  if(window.ResizeObserver){const ro=new ResizeObserver(()=>{hh()});stages.forEach(s=>ro.observe(s));hd&&ro.observe(hd)}
+  f.addEventListener('input',()=>setTimeout(paint,0));f.addEventListener('change',()=>setTimeout(paint,0));
+  const sub=document.querySelector('header p');if(sub&&/izquierda/.test(sub.textContent))sub.textContent='Llena por etapas (desliza a la izquierda) · la hoja completa a la derecha';
+  hh();paint();
+})();
+</script>
 </body>
 </html>
