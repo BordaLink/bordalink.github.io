@@ -36,7 +36,12 @@ header .sp{flex:1}
 .drop b{display:block;font-size:17px;margin-top:6px}
 .drop span{color:var(--mut);font-size:13px}
 #pv{display:none}
-.pvbox{background:#05080f;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:4/3}
+.cols{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.cols .c{position:relative;width:34px;height:34px;border-radius:50%;border:2px solid #ffffff33;cursor:pointer;box-shadow:inset 0 -6px 10px #0004}
+.cols .c i{position:absolute;right:-4px;bottom:-4px;background:#0b1020;border:1px solid var(--line);border-radius:9px;font:700 10px/1 sans-serif;color:var(--tx);padding:2px 4px;font-style:normal}
+.cols input{position:absolute;opacity:0;width:0;height:0}
+.cols small{color:var(--mut);font-size:12px;flex-basis:100%}
+.pvbox{background:#d9dade;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:4/3}
 canvas{max-width:100%;max-height:100%}
 .nm{font-weight:700;font-size:16px;margin:12px 0 2px;word-break:break-all}
 .stats{display:flex;gap:8px;margin-top:10px}
@@ -99,7 +104,8 @@ h2{font-size:14px;color:var(--mut);font-weight:700;letter-spacing:.6px;text-tran
       <div class="drop" id="drop"><div class="big">🧵</div><b>Elige un diseño DST</b><span>Toca aquí o compártelo desde WhatsApp o Archivos</span></div>
       <input type="file" id="file" accept=".dst,.DST" hidden>
       <div id="pv">
-        <div class="pvbox"><canvas id="cv" width="800" height="600"></canvas></div>
+        <div class="pvbox"><canvas id="cv" width="1600" height="1200"></canvas></div>
+        <div class="cols" id="cols"></div>
         <div class="nm" id="pv-nm"></div>
         <div class="stats">
           <div class="st"><b id="s-pt">–</b><span>puntadas</span></div>
@@ -161,7 +167,7 @@ function cuando(t){const d=new Date(t),s=(Date.now()-d)/1000;if(s<60)return'hace
 $('#maq').onchange=maquinas;
 
 /* ---------- lector DST (vista previa) ---------- */
-const COL=['#2f8bff','#ff8a1f','#ffd23f','#ff4d5e','#2fd47a','#c86bff','#5fd0ff','#ff6fb5','#e8ecff','#9bdc3a'];
+const COL=['#f4f4f2','#d8262c','#7d7a78','#1d1d1f','#1f5fbf','#f2c230','#2e9e55','#ef7d22','#8e44ad','#5fc8e8','#e86fa8','#8b5a2b'];
 function leerDST(buf){const b=new Uint8Array(buf);if(b.length<515)throw new Error('El archivo es muy chico para ser DST');
   const h=String.fromCharCode(...b.slice(0,3));if(h!=='LA:')throw new Error('No parece un archivo DST (no empieza con LA:)');
   let x=0,y=0,pts=[],n=0,c=0,minx=0,maxx=0,miny=0,maxy=0;
@@ -174,15 +180,35 @@ function leerDST(buf){const b=new Uint8Array(buf);if(b.length<515)throw new Erro
     if((b2&0xC3)===0xC3){c++;pts.push([x,y,c,2]);continue}
     const salto=!!(b2&0x80);pts.push([x,y,c,salto?1:0]);if(!salto){n++;minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)}}
   return{pts,puntadas:n,colores:c+1,ancho:(maxx-minx)/100,alto:(maxy-miny)/100,minx,maxx,miny,maxy}}
-function dibujar(d){const cv=$('#cv'),g=cv.getContext('2d');g.fillStyle='#05080f';g.fillRect(0,0,cv.width,cv.height);
-  const w=Math.max(1,d.maxx-d.minx),hh=Math.max(1,d.maxy-d.miny),k=Math.min((cv.width-60)/w,(cv.height-60)/hh);
+let actual=null,colores=[];
+function mezcla(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  if(f>0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}else{r*=1+f;g*=1+f;b*=1+f}
+  return'rgb('+(r|0)+','+(g|0)+','+(b|0)+')'}
+function dibujar(d){actual=d;const cv=$('#cv'),g=cv.getContext('2d');
+  g.fillStyle='#d9dade';g.fillRect(0,0,cv.width,cv.height);
+  const w=Math.max(1,d.maxx-d.minx),hh=Math.max(1,d.maxy-d.miny),k=Math.min((cv.width-80)/w,(cv.height-80)/hh);
   const ox=(cv.width-w*k)/2-d.minx*k,oy=(cv.height+hh*k)/2+d.miny*k;
-  g.lineWidth=Math.max(1.2,k*3);g.lineCap='round';g.lineJoin='round';
-  let px=null,py=null,cc=-1;
-  for(const[x,y,c,t]of d.pts){const X=ox+x*k,Y=oy-y*k;
-    if(c!==cc){if(cc>=0)g.stroke();cc=c;g.strokeStyle=COL[c%COL.length];g.beginPath();if(px!==null)g.moveTo(px,py)}
-    if(t===0&&px!==null)g.lineTo(X,Y);else g.moveTo(X,Y);px=X;py=Y}
-  g.stroke()}
+  const ancho=Math.max(1,4*k);                       // hilo de ~0.4 mm a escala
+  g.lineCap='round';g.lineJoin='round';
+  // separa en tramos por color (los saltos no se dibujan: la maquina corta)
+  const tramos=[];let t=null,px=null,py=null;
+  for(const[x,y,c,tp]of d.pts){const X=ox+x*k,Y=oy-y*k;
+    if(tp!==0||!t||t.c!==c){t={c,p:[[X,Y]]};tramos.push(t)}else t.p.push([X,Y])}
+  const capa=(col,lw,dx,dy,alfa)=>{g.globalAlpha=alfa;g.strokeStyle=col;g.lineWidth=lw;
+    for(const tr of tramos){if(tr.c!==capa.c||tr.p.length<2)continue;g.beginPath();g.moveTo(tr.p[0][0]+dx,tr.p[0][1]+dy);
+      for(let i=1;i<tr.p.length;i++)g.lineTo(tr.p[i][0]+dx,tr.p[i][1]+dy);g.stroke()}};
+  // en orden de costura: cada color tapa a los anteriores, como en la tela
+  const orden=[...new Set(tramos.map(x=>x.c))];
+  for(const c of orden){capa.c=c;const base=colores[c]||COL[c%COL.length];
+    capa(mezcla(base,-.45),ancho*1.15,ancho*.18,ancho*.22,.9);   // sombra
+    capa(base,ancho,0,0,1);                                       // hilo
+    capa(mezcla(base,.45),ancho*.32,-ancho*.15,-ancho*.18,.55)}    // brillo
+  g.globalAlpha=1}
+function pintaColores(n,nombre){let guardados=[];try{guardados=JSON.parse(LS.get('bc-col-'+nombre))||[]}catch(e){}
+  colores=Array.from({length:n},(_,i)=>guardados[i]||COL[i%COL.length]);
+  $('#cols').innerHTML='<small>Colores de las agujas (toca para cambiarlos, solo es la vista previa)</small>'+colores.map((c,i)=>'<label class="c" style="background:'+c+'"><input type="color" value="'+c+'" data-i="'+i+'"><i>'+(i+1)+'</i></label>').join('');
+  $('#cols').oninput=e=>{const i=+e.target.dataset.i;if(isNaN(i))return;colores[i]=e.target.value;e.target.parentNode.style.background=e.target.value;
+    LS.set('bc-col-'+nombre,JSON.stringify(colores));if(actual)dibujar(actual)}}
 
 /* ---------- elegir y enviar ---------- */
 let archivo=null;
@@ -195,7 +221,7 @@ async function cargar(f){if(!f)return;
     $('#drop').classList.add('hide');$('#pv').style.display='block';
     $('#pv-nm').textContent=nombreSeguro(f.name);
     $('#s-pt').textContent=d.puntadas.toLocaleString('es-MX');$('#s-col').textContent=d.colores;
-    $('#s-tam').textContent=d.ancho.toFixed(1)+'×'+d.alto.toFixed(1)+' cm';dibujar(d)}
+    $('#s-tam').textContent=d.ancho.toFixed(1)+'×'+d.alto.toFixed(1)+' cm';pintaColores(d.colores,nombreSeguro(f.name));dibujar(d)}
   catch(x){toast(x.message)}}
 function limpiar(){archivo=null;$('#pv').style.display='none';$('#drop').classList.remove('hide');$('#file').value='';$('#prog').style.display='none'}
 $('#drop').onclick=()=>$('#file').click();
