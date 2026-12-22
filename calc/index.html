@@ -82,6 +82,8 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .btn.pri{background:var(--head);color:#fff}
 .btn.peligro{border-color:var(--brick);color:var(--brick)}
 
+.sol{background:var(--panel);border:1px solid var(--line);border-left:5px solid light-dark(#b7791f,#e0a63a);border-radius:8px;padding:14px;margin-bottom:10px}.sol h3{margin:0;font-size:17px}.sol p{margin:4px 0;font-size:14px;color:var(--mute)}.sol .sm{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}.sol .ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sol a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.sol details{margin-top:8px}.sol summary{cursor:pointer;min-height:36px;font-weight:700}.sol .cp{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-top:5px;min-height:44px;cursor:pointer}.sol .cp small{display:block;color:var(--mute)}.sol .cp span{overflow-wrap:anywhere}.sol .cp i{font-style:normal;font-size:13px;color:var(--mute)}
 .drop{border:2px dashed var(--head);border-radius:10px;padding:18px;text-align:center;margin-bottom:14px;cursor:pointer;background:var(--panel)}
 .drop b{font-size:17px}.drop small{display:block;color:var(--mute);margin-top:4px}
 .drop.over{background:var(--alt)}
@@ -163,6 +165,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
   </div>
 
   <div id="vistaEdit" hidden>
+    <div id="pend"></div>
     <div class="drop" id="drop" tabindex="0" role="button" hidden>
       <b>Arrastra aquí el PDF o XML de la factura</b>
       <small>o toca para elegir el archivo. La app lee los datos, los pone en un renglón nuevo y guarda el archivo como evidencia.</small>
@@ -220,7 +223,7 @@ const mesLabel=k=>{const[y,m]=k.split('-');return MESES[+m-1]+' '+y};
 const fechaCorta=f=>{const p=String(f||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:esc(f)};
 const hoy=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const ESTADOS=['Pendiente','Timbrada','Pagada','Cancelada'];
-let yaScroll=null,clientes=[],docs=[],cliSel=null,docDestino=null,quiero=null,ultimo=null,assets=null,sampleFn=null,attachTo=null,db=null,owner=false,modo='ver',facturas=[],comis={},pendRender=false,queues={},armed=null;
+let sols=[],yaScroll=null,clientes=[],docs=[],cliSel=null,docDestino=null,quiero=null,ultimo=null,assets=null,sampleFn=null,attachTo=null,db=null,owner=false,modo='ver',facturas=[],comis={},pendRender=false,queues={},armed=null;
 
 function visibles(){const m=$('selMes').value;return facturas.filter(f=>!m||String(f.fecha||'').startsWith(m))}
 function suma(list,k){return r2(list.filter(f=>f.estado!=='Cancelada').reduce((a,f)=>a+(+f[k]||0),0))}
@@ -281,7 +284,7 @@ function render(){
   const m=$('selMes').value;$('sub').textContent=m?mesLabel(m):'Todos los meses';
   $('vistaSimple').hidden=modo!=='ver';$('vistaEdit').hidden=modo!=='edit';$('vistaCli').hidden=modo!=='cli';
   $('selMes').closest('label').hidden=modo==='cli';
-  if(modo==='ver')renderSimple();else if(modo==='cli')renderClientes();else renderGrid();
+  renderPend();if(modo==='ver')renderSimple();else if(modo==='cli')renderClientes();else renderGrid();
 }
 
 function leerFila(tr){
@@ -521,7 +524,7 @@ async function cargar(){
   facturas=data.map(deFila);
   const rc=await SB.from('fac_clientes').select('*').order('nombre');clientes=rc.data||[];
   const rd=await SB.from('fac_docs').select('*').order('subido',{ascending:false});docs=rd.data||[];
-  if(owner){const r=await SB.from('fac_comisiones').select('*');const o={};(r.data||[]).forEach(x=>o[x.factura_id]={comPct:Number(x.pct)||0,comision:Number(x.monto)||0,comPagada:!!x.pagada});comis=o}
+  if(owner){const r=await SB.from('fac_comisiones').select('*');const o={};(r.data||[]).forEach(x=>o[x.factura_id]={comPct:Number(x.pct)||0,comision:Number(x.monto)||0,comPagada:!!x.pagada});comis=o;const rs=await SB.from('fac_solicitudes').select('*').order('creado');sols=rs.data||[]}else sols=[];
   render();
 }
 let tRec=null,ultimaEscritura=0;const recargar=()=>{if(Date.now()-ultimaEscritura<3000)return;clearTimeout(tRec);tRec=setTimeout(cargar,600)};
@@ -648,6 +651,36 @@ dc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefa
 dc.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)subirCsf(f)});
 $('fileCsf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)subirCsf(f)});
 
+/* ---------- Pendientes de facturar (vienen de las órdenes) ---------- */
+const FORMAC={'Efectivo':'01 Efectivo','Cheque':'02 Cheque nominativo','Transferencia':'03 Transferencia electrónica','Tarjeta de crédito':'04 Tarjeta de crédito','Tarjeta de débito':'28 Tarjeta de débito'};
+function solCampos(s){const liq=+s.pagado>=+s.total;return[['RFC',s.rfc],['Nombre o razón social',s.razon],['Código postal',s.cp],['Régimen fiscal',s.regimen],['Uso de la factura',s.uso],['Correo',s.correo],['Descripción',s.concepto],['Valor unitario sin IVA (cantidad 1)',(+s.subtotal).toFixed(2)],['IVA 16%',(+s.iva).toFixed(2)],['Total',(+s.total).toFixed(2)],['Forma de pago',liq?FORMAC[s.forma]||'':'99 Por definir'],['Método de pago',liq?'PUE Pago en una sola exhibición':'PPD Pago en parcialidades o diferido']].filter(x=>x[1])}
+let solAbierta=null;
+function renderPend(){
+  const L=owner?sols.filter(s=>s.estado==='por_facturar'):[];
+  $('pend').innerHTML=L.length?'<h2 style="margin-top:0">Pendientes de facturar ('+L.length+')</h2>'+L.map(s=>'<div class="sol" data-s="'+esc(s.id)+'"><h3>'+esc(s.razon)+'</h3><p>Orden #'+esc(s.orden)+' · '+esc(s.solicita)+(s.tel?' · '+esc(s.tel):'')+'</p><p>'+esc(s.concepto)+'</p><p class="sm">'+money(s.subtotal)+' + IVA '+money(s.iva)+' = <b>'+money(s.total)+'</b></p><p>'+(+s.pagado>=+s.total?'Liquidada':+s.pagado?'Pagado '+money(s.pagado)+' · debe '+money(s.total-s.pagado):'Sin pagos')+'</p>'+
+    '<details'+(solAbierta===s.id?' open':'')+'><summary>Datos para copiar</summary>'+solCampos(s).map((c,i)=>'<button type="button" class="cp" data-i="'+i+'"><span><small>'+esc(c[0])+'</small>'+esc(c[1])+'</span><i>Copiar</i></button>').join('')+'</details>'+
+    '<div class="ac"><a class="btn pri" href="https://portal.facturaelectronica.sat.gob.mx/" target="_blank" rel="noopener noreferrer">Facturar en el SAT ↗</a><button type="button" class="btn" data-a="ok">Ya la emití</button><button type="button" class="btn peligro" data-a="no">Quitar</button></div></div>').join(''):'';
+}
+$('pend').addEventListener('toggle',e=>{const c=e.target.closest('.sol');if(!c)return;if(e.target.open)solAbierta=c.dataset.s;else if(solAbierta===c.dataset.s)solAbierta=null},true);
+$('pend').addEventListener('click',async e=>{
+  const c=e.target.closest('.sol');if(!c)return;const s=sols.find(x=>x.id===c.dataset.s);if(!s)return;
+  const cp=e.target.closest('.cp');if(cp){try{await navigator.clipboard.writeText(solCampos(s)[+cp.dataset.i][1]);cp.querySelector('i').textContent='✓ Copiado'}catch(_){cp.querySelector('i').textContent='No se pudo'}return}
+  const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.dataset.a==='no'){confirmar('¿Quitar de pendientes la orden #'+s.orden+' de '+s.razon+'?',async()=>{const {error}=await SB.from('fac_solicitudes').delete().eq('id',s.id);if(error){aviso('No se pudo quitar.');return}sols=sols.filter(x=>x.id!==s.id);render();aviso('Quitada de pendientes.')});return}
+  b.disabled=true;
+  try{
+    // si ya subió el PDF/XML de esta factura, se liga a ese renglón en vez de duplicarlo
+    const ya=facturas.find(f=>f.estado!=='Cancelada'&&f.rfc&&f.rfc.toUpperCase()===s.rfc&&Math.abs(f.total-s.total)<.01&&String(f.fecha)>=String(s.creado).slice(0,10)&&!sols.some(x=>x.factura_id===f.id));
+    const id=ya?ya.id:s.id;
+    if(!ya)await setDoc('facturas',id,{fecha:hoy(),solicita:s.solicita,cliente:s.razon,rfc:s.rfc,concepto:s.concepto,estado:'Timbrada',subtotal:s.subtotal,iva:s.iva,total:s.total,cp:s.cp});
+    const {error}=await SB.from('fac_solicitudes').update({estado:'facturada',factura_id:id,actualizado:new Date().toISOString()}).eq('id',s.id);if(error)throw error;
+    s.estado='facturada';s.factura_id=id;ultimaEscritura=Date.now();
+    clientePorDatos({cliente:s.razon,rfc:s.rfc,cp:s.cp,regimen:s.regimen}).catch(()=>{});
+    quiero=(ya?ya.fecha:hoy()).slice(0,7);ultimo=id;render();
+    aviso(ya?'Ya estaba en tu lista: quedó ligada a la orden #'+s.orden+'.':'Lista. En el renglón marcado toca Adjuntar para subir el PDF o XML.');
+  }catch(_){b.disabled=false;aviso('No se pudo pasar a tu lista. Intenta otra vez.')}
+});
+
 /* ---------- Instalar como app ---------- */
 let instalarEvt=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -684,7 +717,7 @@ function abrir(){
   $('calc').hidden=true;abierta=true;
   $('login').hidden=false;$('app').hidden=true;$('lUser').value='';$('lPass').value='';$('lMsg').textContent='';setTimeout(()=>$('lUser').focus(),50);
 }
-function cerrar(){if(!abierta)return;abierta=false;SB.auth.signOut({scope:'local'}).catch(()=>{});facturas=[];comis={};clientes=[];docs=[];$('calc').hidden=false;$('login').hidden=true;$('app').hidden=true;document.querySelectorAll('#mDel,#mPass').forEach(x=>x.hidden=true);cTecla('C')}
+function cerrar(){if(!abierta)return;abierta=false;SB.auth.signOut({scope:'local'}).catch(()=>{});facturas=[];comis={};clientes=[];docs=[];sols=[];$('pend').innerHTML='';$('calc').hidden=false;$('login').hidden=true;$('app').hidden=true;document.querySelectorAll('#mDel,#mPass').forEach(x=>x.hidden=true);cTecla('C')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cerrar()});
 let ultimoToque=Date.now();['pointerdown','keydown','input','scroll'].forEach(t=>document.addEventListener(t,()=>{ultimoToque=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{if(abierta&&Date.now()-ultimoToque>3*60*1000)cerrar()},15000);
