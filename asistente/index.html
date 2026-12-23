@@ -160,7 +160,7 @@ footer #cam{background:#ffffff14;border:1px solid #ffffff22}
 </div>
 <div class="sheet" id="sheet"><div class="card" id="card"></div></div>
 <div id="toast"></div>
-<script src="giros.js"></script><script src="vivo.js"></script>
+<script src="giros.js"></script><script src="logo.js"></script><script src="vivo.js"></script>
 <script>
 (()=>{'use strict';
 const $=s=>document.querySelector(s);
@@ -695,9 +695,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b
   if(k==='atr'){if(qPaso){qPaso--;return qPinta()}qVa=false;qD=null;cerrar();recAjustar();return}
   const er=t=>{$('#q-err').textContent=t};if(qPaso===0&&!qD.giro)return er('Elige el giro de tu negocio.');if(qPaso===0&&qD.giro==='otro'&&!qD.otro)return er('Escribe de qué es tu negocio.');if(qPaso===1&&(!qD.nombre||!qD.dueno))return er('Escribe los dos nombres.');if(qPaso===4&&qD.fin<=qD.ini)return er('La hora de cierre debe ser después de abrir.');
   if(!qD.preguntar)qD.preguntar=GIROS.find(g=>g[0]===qD.giro)[3].slice();if(qPaso<4){qPaso++;return qPinta()}
-  const{ini,fin,dom,...n}=qD,nuevo=!J.negocio;J.negocio={...n,hecho:Date.now()};LS.set('jv-g-ini',ini);LS.set('jv-g-fin',fin);LS.set('jv-g-dom',dom?'1':'0');LS.set('jv-nombre',n.dueno);qVa=false;qD=null;cerrar();guardar();pintaGiro();gUlt=null;
+  const{ini,fin,dom,...n}=qD,nuevo=!J.negocio,lg=(J.negocio||{}).logo;J.negocio={...n,...(lg?{logo:lg}:{}),hecho:Date.now()};LS.set('jv-g-ini',ini);LS.set('jv-g-fin',fin);LS.set('jv-g-dom',dom?'1':'0');LS.set('jv-nombre',n.dueno);qVa=false;qD=null;cerrar();guardar();pintaGiro();gUlt=null;
   if(!on('jv-g-ok')&&ses())angelInfo();else{gAuto();recAjustar();toast('Listo. Ya conozco tu negocio')}
   if(vPuede())vIni('('+(dueno()||'El dueño')+' acaba de '+(nuevo?'llenar el cuestionario de su negocio. Salúdalo por su nombre, dile en una o dos frases cómo le vas a ayudar en su giro en particular, y que atienda normal porque tú anotas.':'actualizar los datos de su negocio. Confírmalo en una frase corta.')+' Luego escucha.)',on('jv-angel')?20000:240000)});
+/* logo del negocio: sale en las hojas que se le mandan al cliente */
+function hojaLogo(){let lz=null,m=null;const hay=J.negocio.logo;
+  hoja('<h2>Logo de mi negocio</h2><p class="s">Sale en el PDF que le mandas al cliente.'+(esTaller()?' Tu orden de bordado ya trae el logo de BordaLink; este se usa en las hojas de otros giros.':'')+'</p><div id="lg-v" style="background:#fff;border-radius:16px;min-height:130px;display:grid;place-items:center;padding:14px;color:#555">'+(LogoPrep.vale(hay)?'<img alt="Tu logo" style="max-width:100%;max-height:110px" src="'+hay+'">':'Aún no hay logo')+'</div><label class="btg" style="display:block;text-align:center;cursor:pointer;margin-top:12px">'+(hay?'Cambiar imagen':'Elegir imagen')+'<input type="file" id="lg-f" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><div class="rw">Quitar el fondo de la imagen<input type="checkbox" id="lg-q" checked></div><p id="lg-m" role="alert" style="color:#fda4af;font-weight:700"></p><button class="btm" id="lg-ok" disabled>Guardar</button>'+(hay?'<button class="btg" id="lg-x">Quitar logo</button>':'')+'<button class="btg" data-x="1">Cancelar</button>');
+  const di=t=>{const p=$('#lg-m');if(p)p.textContent=t},ve=async()=>{if(!lz)return;try{m=await LogoPrep.prepara(lz,$('#lg-q').checked,90000);$('#lg-v').innerHTML='<img alt="Tu logo" style="max-width:100%;max-height:110px" src="'+m.img+'">';$('#lg-ok').disabled=false;di('')}catch(e){m=null;$('#lg-ok').disabled=true;di(e.message)}};
+  $('#lg-f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{lz=await LogoPrep.lee(f);await ve()}catch(x){di(x.message)}};$('#lg-q').onchange=ve;
+  $('#lg-ok').onclick=()=>{if(!m)return;J.negocio.logo=m.img;guardar();cerrar();toast('Logo guardado')};
+  const x=$('#lg-x');if(x)x.onclick=()=>{delete J.negocio.logo;guardar();cerrar();toast('Logo quitado')}}
 function pintaGiro(){const a=$('a.ic[href="../orden/"]');if(a){a.title=esTaller()?'Órdenes de trabajo':hojaDe(J.negocio).doc;a.onclick=e=>{if(!esTaller()){e.preventDefault();verOrden()}}}}
 /* Solo se pregunta cuando ya se sabe que la nube no lo tiene: así un teléfono nuevo no pisa lo guardado */
 const faltaCuest=()=>!J.negocio&&(!ses()||$('#nube').classList.contains('ok'));
@@ -710,7 +717,7 @@ function ajustes(){const s=ses(),vs=speechSynthesis.getVoices().filter(v=>/^es/i
   +'<div class="f"><label>Voz</label><select id="a-modo"><option value="real" '+(modoVoz()==='real'?'selected':'')+'>Realista (Gemini, suena humana)</option><option value="dev" '+(modoVoz()==='dev'?'selected':'')+'>Del teléfono (gratis, sin límite)</option></select></div>'
   +'<div class="f" id="a-gv" style="'+(modoVoz()==='real'?'':'display:none')+'"><label>Voz realista</label><select id="a-gvoz">'+VOCES.map(v=>'<option value="'+v[0]+'" '+((LS.get('bl-jv-gvoz')||'Charon')===v[0]?'selected':'')+'>'+v[1]+'</option>').join('')+'</select></div>'
   +'<div class="f" id="a-dv" style="'+(modoVoz()==='dev'?'':'display:none')+'"><label>Voz del teléfono</label><select id="a-dvoz"><option value="">Automática</option>'+vs.map(v=>'<option value="'+esc(v.voiceURI)+'" '+(LS.get('bl-jv-dvoz')===v.voiceURI?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>'
-  +'<button class="btg" id="a-cuest">Datos de mi negocio</button><button class="btg" id="a-nom">✏️ Nombre del asistente: '+esc(AIN())+'</button>'+'<button class="btg" id="a-probar">🔊 Probar voz</button>'
+  +'<button class="btg" id="a-cuest">Datos de mi negocio</button><button class="btg" id="a-logo">Logo de mi negocio</button><button class="btg" id="a-nom">✏️ Nombre del asistente: '+esc(AIN())+'</button>'+'<button class="btg" id="a-probar">🔊 Probar voz</button>'
   +'<div class="rw">Seguir la plática sin decir "'+AIN()+'"<input type="checkbox" id="a-conv" '+(off('jv-conv')?'':'checked')+'></div>'
   +'<div class="rw">Plática en vivo, con voz natural<input type="checkbox" id="a-vivo" '+(off('jv-vivo')?'':'checked')+'></div>'
   +'<div class="rw">Escuchar solo al abrir, sin tocar nada<input type="checkbox" id="a-solo" '+(off('jv-solo')?'':'checked')+'></div>'
@@ -777,7 +784,7 @@ $('#sheet').onclick=async e=>{const id=e.target.id;
   if(id==='a-salir'){setSes(null);NEG=null;COLA=[];MAQ=[];nube('Sin nube');cerrar()}
   if(id==='a-login')login();
   if(e.target.dataset.sug){$('#n-ai').value=e.target.dataset.sug}
-  if(id==='a-nom')nombrar();if(id==='a-cuest')cuest();
+  if(id==='a-nom')nombrar();if(id==='a-cuest')cuest();if(id==='a-logo'){if(J.negocio)hojaLogo();else cuest()}
   if(id==='n-ok'){const v=$('#n-ai').value.trim();if(v.length<2){toast('Escribe un nombre de al menos 2 letras');return}LS.set('jv-ai',v);pintaNombre();cerrar();toast('Listo, ahora me llamo '+v);if(!J.hist.length&&tieneIA()){const s='Hola'+(dueno()?' '+dueno():'')+', soy '+v+'. Dime qué necesitas recordar o pregúntame por tu negocio.';J.hist.push({r:'j',t:s,ts:Date.now()});guardar();decir(s)}siguePaso()}
   if(id==='l-no'){LS.set('jv-sin-nube','1');cerrar();siguePaso();if(faltaCuest())cuest()}
   if(id==='l-ok'){const m=$('#l-mail').value.trim(),p=$('#l-pw').value;const er=t=>$('#l-err').textContent=t;er('');if(!m||!p)return er('Escribe tu correo y el código o tu contraseña.');if(/^(AIza|AQ\.)/.test(p))return er('Eso es la clave de Gemini. Aquí va el código, o la contraseña con la que entras a BordaLink.');

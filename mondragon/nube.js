@@ -36,7 +36,10 @@ const NUBE = (() => {
   // ---- acceso del equipo
   async function carga() { const s = (await sb.auth.getSession()).data.session, id = s?.user?.id; let m = null; if (id) m = (await sb.from('brm_miembros').select('nombre').eq('user_id', id).maybeSingle()).data; const cambio = !!m !== !!miembro; miembro = m; if (cambio) { for (const k in vistos) delete vistos[k]; todo(); } avisos.forEach(f => f(miembro)); return miembro; }
   const lista = carga().catch(() => null);
-  return { url: id => urls.get(id)?.u || '', miembro: () => miembro, lista, alCambiar: f => avisos.push(f),
+  // ---- logo: lo cambia solo gerencia y lo ve todo el mundo
+  const marca = { async lee() { const { data, error } = await sb.rpc('brm_marca'); if (error) throw error; return data; },
+    async guarda(d) { if (!miembro) throw err('sin acceso'); const { error } = d ? await sb.from('brm_docs').upsert({ col: 'marca', id: 'logo', data: d, actualizado: new Date().toISOString() }) : await sb.from('brm_docs').delete().eq('col', 'marca').eq('id', 'logo'); if (error) throw error; } };
+  return { marca, url: id => urls.get(id)?.u || '', miembro: () => miembro, lista, alCambiar: f => avisos.push(f),
     async entra(u, c) { u = u.trim().toLowerCase(); const { error } = await sb.auth.signInWithPassword({ email: u.includes('@') ? u : u + DOM, password: c }); if (error) throw new Error(/invalid|credentials/i.test(error.message) ? 'El usuario o la contraseña no coinciden.' : 'No fue posible entrar. Verifique su conexión.'); if (!await carga()) { await sb.auth.signOut(); throw new Error('Esa cuenta no tiene acceso a gerencia.'); } },
     async sale() { await sb.auth.signOut(); await carga(); },
     async activa(d) { await fn('activar', d); await this.entra(d.usuario, d.clave); },
