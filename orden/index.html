@@ -889,7 +889,13 @@ $('#otBody').addEventListener('click',async e=>{const t=e.target;
 {const nb=$('#bNew'),orig=nb.onclick;nb.onclick=async()=>{if(ses())await otPush();orig();const n=parseInt(S.folio,10)||1,m=await otNextFolio(n);if(m!==n){S.folio=String(m);try{localStorage.setItem(KF,String(m))}catch(e){}fillSimple();draw();save();toast('Nueva orden, folio '+m)}S._t=Date.now();otPush()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)otPull();else if(ses()&&(S._t||0)>(S._sync||0))otPush()});
 addEventListener('online',()=>otPull());
-if(ses()){otStat('busy','Conectando con la nube…');setTimeout(otPull,800)}else otStat('','Órdenes en la nube: toca para entrar');
+/* Link abre una orden directo: orden/?folio=12 */
+const otPide=new URLSearchParams(location.search).get('folio');
+async function otAbre(f){try{history.replaceState(null,'',location.pathname)}catch(e){}
+  try{for(let i=0;i<40&&otBusy;i++)await new Promise(r=>setTimeout(r,250));await otPush();
+    if(String(S.folio)!==f&&!otEmpty(S)&&(S._t||0)>(S._sync||0)){toast('Primero se tiene que guardar la orden #'+S.folio+'. Revisa tu internet');return}
+    const r=await otApi('?select=data&folio=eq.'+encodeURIComponent(f)+'&limit=1');if(r&&r[0]){otApply(r[0].data);otStat('ok','Al día con la nube · folio '+f);toast('Orden #'+f)}else toast('No encontré la orden #'+f)}catch(e){toast('No se pudo abrir: revisa tu internet')}}
+if(ses()){otStat('busy','Conectando con la nube…');setTimeout(otPide?()=>otAbre(otPide):otPull,800)}else otStat('','Órdenes en la nube: toca para entrar');
 
 
 /* ================= Fotos reales del catálogo (una por prenda, frente y espalda) ================= */

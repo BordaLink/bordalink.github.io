@@ -228,6 +228,7 @@ async function jalar(primera){const s=ses();if(!s){nube('Sin nube');return}
     if(tablaJ){try{const j=await rest('jarvis?select=data&owner=eq.'+s.uid);
         if(j&&j[0]&&j[0].data&&(j[0].data._ts||0)>(J._ts||0)){J=norm(j[0].data);LS.set('bl-jarvis',JSON.stringify(J));pintar()}
         else if(!j||!j[0])sbPushJ(true)}catch(x){if(sinTabla(x))tablaJ=false}}
+    ordenesPend();
     nube(tablaJ?'Nube conectada':'Nube · falta tabla jarvis',tablaJ?'ok':'warn')
   }catch(x){nube(String(x.message).includes('sesión')?'Sin nube':'Sin conexión','err')}}
 let pT=null;function sbPushJ(ya){if(!ses()||!tablaJ)return;clearTimeout(pT);pT=setTimeout(async()=>{try{const s=ses();
@@ -387,7 +388,7 @@ function vHerr(){const F=vS('AAAA-MM-DDTHH:MM, o vacía si no hay hora'),hz=a=>{
   {name:'abrir_camara',description:'Abre la cámara para ver en vivo la máquina, la pieza o la falla. Úsala cuando ayude ver, o cuando digan "mira".',execute:async()=>{await camAbre();return{abierta:true,nota:'Ya está viendo. Pida que acerquen o alumbren si no se distingue. Ciérrela al terminar.'}}},
   {name:'anotar_pedido',description:'Anota o completa el pedido de un cliente. Úsala en silencio cuando oigas que alguien encarga algo. Con id, actualiza uno existente. Lo que no se dijo va vacío.',inputSchema:vO({id:vS('Solo para actualizar'),cliente:vS(),telefono:vS(),que:vS('Producto o trabajo'),cantidad:vS('Con tallas si las dicen'),detalles:vS('Colores, medidas, posición, material'),entrega:F,precio:vS(),anticipo:vS(),falta:vS('Lo más importante que falta preguntar')},['que']),execute:async i=>{const p=ponPedido(i,'charla');if(!p)throw Error('Falta qué pidió');guardar();return{id:p.id,anotado:pedTxt(p)}}},
   {name:'ver_pedidos',description:'Lista los pedidos anotados.',execute:async()=>({pedidos:J.pedidos.filter(p=>!p.fin).slice(-30).map(p=>({id:p.id,pedido:pedTxt(p),confirmado:!!p.ok}))})},
-  {name:'confirmar_pedido',description:'Confirma un pedido cuando el dueño dice que está bien.',inputSchema:vO({id:vS()},['id']),execute:async i=>{const p=J.pedidos.find(x=>x.id===i.id);if(!p)throw Error('No encontré ese pedido');pedOk(p);return{confirmado:true}}},
+  {name:'confirmar_pedido',description:'Confirma un pedido cuando el dueño dice que está bien. También crea su orden de trabajo.',inputSchema:vO({id:vS()},['id']),execute:async i=>{const p=J.pedidos.find(x=>x.id===i.id);if(!p)throw Error('No encontré ese pedido');const f=await pedOk(p);return f?{confirmado:true,orden_de_trabajo:f}:{confirmado:true,orden_de_trabajo:'pendiente, se crea sola al volver la conexión'}}},
   {name:'volver_a_escuchar',description:'Termina esta plática y regresa a escuchar en silencio. Úsala cuando se despidan, digan que es todo o empiecen a hablar con otra persona.',execute:async()=>{const x=vv;setTimeout(()=>{if(x&&x===vv)x.fin()},2500);return{ok:true,nota:'No digas nada más.'}}},
   {name:'cerrar_camara',description:'Cierra la cámara.',execute:async()=>{camCierra();return{cerrada:true}}}]}
 function vGuion(){const n=dueno();return 'Eres '+AIN()+', asistente de voz creado por Link Labs, la empresa que también hizo BordaLink y BordaConnect. Trabajas con '+(n||'el dueño')+(NEG?', que tiene un taller de bordado, DTF y publicidad':', que dirige un negocio; si aún no sabes de qué giro es, averígualo platicando y guárdalo como dato')+'. Eres su mano derecha: técnico experto, socio con iniciativa y memoria del negocio.\n'
@@ -409,17 +410,17 @@ async function vPide(asa){const s=await token();if(!s)throw Object.assign(new Er
   if(!r.ok)throw Object.assign(new Error(d.error||'red'),{code:d.error||'red'});return Object.assign(d,{tools:T})}
 function vIni(primero,espera){if(vOn()){if(primero)vv.texto(primero);return true}if(!vPuede())return false;
   charlaHasta=0;clearTimeout(cT);vEst='conecta';vSinMic=false;let yo;
-  yo=vv=Vivo.sesion({handle:vAsa,espera:espera||240000,pide:vPide,on:{
+  yo=vv=Vivo.sesion({handle:vAsa,espera:espera||(enFondo()?40000:240000),pide:vPide,micro:micDa,on:{
     estado:e=>{if(yo!==vv)return;vEst=e;orb();estado()},
     oye:(t,nuevo)=>{if(yo!==vv)return;if(nuevo)vGuarda();vU+=t;$('#vivo').textContent=vU.trim()},
     dice:(t,nuevo)=>{if(yo!==vv)return;if(nuevo&&vJ)vGuarda();vJ+=t;$('#vivo').textContent=vJ.trim()},
     sinMic:()=>{vSinMic=true;toast('Falta el permiso del micrófono. Actívalo para que '+AIN()+' te escuche.')},asa:h=>{vAsa=h},
-    fin:m=>{if(yo!==vv)return;vv=null;vEst='';vGuarda();camCierra();$('#vivo').textContent='';
+    fin:m=>{if(yo!==vv)return;vv=null;vEst='';vGuarda();camCierra();micSuelta();$('#vivo').textContent='';
       if(m==='conexion'&&vAsa){vAsa='';return vIni(primero,espera)}
-      if(m==='corte'){vAsa='';setTimeout(()=>{if(!vOn()&&document.visibilityState==='visible')vIni()},1500)}
+      if(m==='corte'){vAsa='';setTimeout(()=>{if(!vOn()&&!enFondo())vIni()},1500)}
       else if(m!=='silencio'&&m!=='cierre'){vMal=Date.now()+10*60000;toast(m==='limite'||m==='saturado'?'Se llegó al límite de voz en vivo por ahora. Sigo con la voz normal.':'La voz en vivo no conectó ('+m+'). Sigo con la voz normal.')}
       recAjustar();estado()}}});
-  recAjustar();orb();estado();vv.inicia(primero||'');return true}
+  if(APP&&APP.guardian)APP.guardian(true);recAjustar();orb();estado();vv.inicia(primero||'');return true}
 /* cámara en vivo: una imagen por segundo mientras está abierta */
 let cam=null,camT=null,camF=null;
 async function camAbre(){if(cam)return;if(!vOn())throw Error('Primero hay que estar platicando');cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1024}}}).catch(()=>{cam=null;throw Error('No hay permiso de cámara')});
@@ -433,13 +434,20 @@ const APP=window.LinkApp||null;
 let eOn=false,eCtx=null,eMic=null,eNodo=null,eTurno=0,eCtxTxt=[],eCola=Promise.resolve(),ePend=0,eMal=0,eHora=[],eUlt=0,eErr=0;
 const eUsa=()=>!!ses()&&iaNube()&&!!window.AudioWorkletNode&&!!navigator.mediaDevices;
 const SEG=16000;
+/* Un solo micrófono para escuchar y para platicar: en segundo plano Android no deja volver a abrirlo */
+let micS=null,micP=null;const micVivo=()=>micS&&micS.getAudioTracks().some(t=>t.readyState==='live');
+function micDa(){if(micVivo())return Promise.resolve(micS);return micP||(micP=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}}).then(s=>{micS=s;micP=null;micSuelta();return s},e=>{micP=null;throw e}))}
+let micT=null;function micSuelta(){clearTimeout(micT);micT=setTimeout(()=>{if(!eOn&&!vOn()&&micS){micS.getTracks().forEach(t=>{t.onended=null;t.stop()});micS=null}},2500)}
+const enFondo=()=>APP&&APP.enPantalla?!APP.enPantalla():document.visibilityState!=='visible';
+// La app Android avisa cuando pasa atrás o vuelve al frente (la página sigue despierta)
+window.linkFondo=atras=>{if($('#ini'))return;if(atras){camCierra();if(vOn())vv.paciencia(40000)}else{if(vOn())vv.paciencia(240000);jalar().then(alAbrir);recAjustar();pintaHoy()}};
 async function eIni(){if(eOn||!eUsa()||Date.now()<eMal)return;eOn=true;const n=++eTurno;orb();estado();
-  try{const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});if(n!==eTurno){mic.getTracks().forEach(t=>t.stop());return}eMic=mic;
+  try{const mic=await micDa();if(n!==eTurno)return micSuelta();eMic=mic;
     const A=eCtx=new (window.AudioContext||window.webkitAudioContext)();if(A.state==='suspended')A.resume().catch(()=>{});const u=URL.createObjectURL(new Blob([Vivo.CAPTA],{type:'text/javascript'}));await A.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(n!==eTurno){A.close();return}
     eNodo=new AudioWorkletNode(A,'capta',{numberOfOutputs:0});eNodo.port.onmessage=e=>{if(n===eTurno)eTrozo(e.data)};A.createMediaStreamSource(mic).connect(eNodo);eLimpia();mic.getAudioTracks()[0].onended=()=>{if(n===eTurno){eFin();setTimeout(recAjustar,3000)}};
     if(APP&&APP.guardian)APP.guardian(true)}
   catch(x){if(n!==eTurno)return;eFin();if(x&&/NotAllowed|Permission/i.test(x.name||'')){LS.set('jv-angel','0');LS.set('jv-fondo','0');pintaTg();estado('Dale permiso al micrófono para que '+AIN()+' escuche.')}else{eMal=Date.now()+15000;setTimeout(recAjustar,16000)}}}
-function eFin(){if(!eOn)return;eJunta(true);eOn=false;eTurno++;try{eNodo&&eNodo.disconnect()}catch(x){}if(eMic)eMic.getTracks().forEach(t=>{t.onended=null;t.stop()});if(eCtx)eCtx.close().catch(()=>{});eMic=eCtx=eNodo=null;if(APP&&APP.guardian&&!vOn())APP.guardian(false);orb()}
+function eFin(){if(!eOn)return;eJunta(true);eOn=false;eTurno++;try{eNodo&&eNodo.disconnect()}catch(x){}if(eMic)eMic.getTracks().forEach(t=>{t.onended=null});micSuelta();if(eCtx)eCtx.close().catch(()=>{});eMic=eCtx=eNodo=null;if(APP&&APP.guardian&&!vOn())APP.guardian(false);orb()}
 /* Separa la voz del ruido de fondo: aprende el nivel de las máquinas y solo guarda lo que sobresale */
 let piso=.004,antes=[],frase=null,callado=0,racha=0,lote=[],loteN=0,finVoz=0,habloAntes=0,calib=0;
 function eLimpia(){antes=[];frase=null;callado=racha=0;lote=[];loteN=0;finVoz=habloAntes=0;calib=15}
@@ -469,20 +477,46 @@ const PC=['cliente','que','cantidad','detalles','precio','anticipo','telefono'];
 function ponPedido(x,org){const limpio=v=>String(v==null?'':v).trim().slice(0,300);let p=x.id&&J.pedidos.find(q=>q.id===x.id),nuevo=!p;if(!p){if(!limpio(x.que))return null;p={id:nid('p'),creada:Date.now(),origen:org};J.pedidos.push(p);J.pedidos=J.pedidos.slice(-200)}
   PC.forEach(k=>{const v=limpio(x[k]);if(v)p[k]=v});const f=validaF(x.entrega);if(f)p.entrega=f;if(x.falta!=null)p.falta=limpio(x.falta);p.act=Date.now();p.nuevo=nuevo;return p}
 function eActua(o){const t=String(o.oido||'').trim();if(t){eCtxTxt.push({t:Date.now(),x:t.slice(0,700)});eCtxTxt=eCtxTxt.slice(-14)}
-  if(o.me_hablan&&!vOn()){const q=String(o.para_mi||'').trim();if(vPuede())vIni(q.length>2?q:'(Te acaban de llamar por tu nombre. Contesta muy breve, algo como: dime.)');else if(q)preguntar(q)}
+  // Por si el modelo no marca que lo llamaron: la frase empieza con su nombre
+  const ll=sinAc(t.toLowerCase()).match(new RegExp('^\\W*(?:oye|hey|ey|hola|ok|a ver)?\\W*(?:'+(sinAc(AIN().toLowerCase())==='link'?'link|linc|lin|ling|lynk':sinAc(AIN().toLowerCase()).replace(/[^a-z0-9 ]/g,''))+')(?![a-z])\\W*(.*)$','s'));
+  if(ll&&!o.me_hablan){o.me_hablan=true;o.para_mi=ll[1]}
+  if(o.me_hablan&&!vOn()){if(navigator.vibrate)try{navigator.vibrate(80)}catch(x){}if(APP&&APP.abre&&enFondo())APP.abre();const q=String(o.para_mi||'').trim();if(vPuede())vIni(q.length>2?q:'(Te acaban de llamar por tu nombre. Contesta muy breve, algo como: dime.)');else if(q)preguntar(q)}
   if(!on('jv-angel'))return;const a=[];
   (o.pedidos||[]).slice(0,5).forEach(x=>{const p=ponPedido(x,'oído');if(p)a.push((p.nuevo?'Pedido anotado: ':'Pedido actualizado: ')+[p.cantidad,p.que].filter(Boolean).join(' ')+(p.cliente?', '+p.cliente:''))});
   (o.pendientes||[]).slice(0,5).forEach(x=>{const q=String(x.texto||'').trim();if(q&&!J.tareas.some(t=>!t.hecha&&sinAc(t.texto.toLowerCase())===sinAc(q.toLowerCase()))){J.tareas.push({id:nid('t'),texto:q.slice(0,200),fecha:validaF(x.fecha),creada:Date.now(),hecha:false,origen:'oído',av:{}});a.push('Pendiente: '+q)}});
   (o.manual||[]).slice(0,5).forEach(x=>{if(addMan(x.tema,x.texto,'oído'))a.push('Al manual: '+x.tema)});
   // En silencio: hay un cliente enfrente. Solo aviso en pantalla y una vibración corta
   if(a.length){guardar();toast('✓ '+a[0]+(a.length>1?' y '+(a.length-1)+' más':''));if(navigator.vibrate)try{navigator.vibrate(60)}catch(x){}}}
+/* ---------- pedido confirmado -> Orden de trabajo (misma nube) ---------- */
+const PRENDA=[[/trucker|malla/,'GORR-T','Gorra trucker (malla)'],[/gorra.*plana/,'GORR-P','Gorra plana'],[/gorra/,'GORR-C','Gorra curva'],[/polo/,'POLO','Playera polo'],[/sudadera.*(gorro|capucha)/,'SUD-G','Sudadera con gorro'],[/sudadera/,'SUD','Sudadera'],[/chaleco/,'CHALECO','Chaleco'],[/chamarra/,'CHAM','Chamarra'],[/filipina/,'FILIP','Filipina de chef'],[/mandil|delantal/,'MANDIL','Mandil / delantal'],[/camisola/,'CAMISOLA','Camisola de trabajo'],[/camisa.*corta/,'CAM-MC','Camisa manga corta'],[/camisa/,'CAM-ML','Camisa manga larga'],[/blusa/,'BLUSA','Blusa'],[/playera.*manga larga/,'PLAY-ML','Playera manga larga'],[/playera|camiseta/,'PLAY-CR','Playera cuello redondo'],[/mochila/,'MOCHILA','Mochila'],[/parche|escudo/,'PARCHE','Parche / escudo'],[/toalla/,'TOALLA','Toalla de baño'],[/bolsa|tote/,'BOLSA','Bolsa / tote bag'],[/overol/,'OVEROL','Overol'],[/bata/,'BATA','Bata médica / laboratorio']];
+function piezasDe(t){t=sinAc(String(t||'').toLowerCase());const T={ch:/(\d+)\s*(?:chicas?|chicos?|ch|s)\b/,m:/(\d+)\s*(?:medianas?|medianos?|m)\b/,g:/(\d+)\s*(?:grandes?|g|l)\b/,xg:/(\d+)\s*(?:extra\s*grandes?|xg|xl)\b/},o={ch:'',m:'',g:'',xg:'',pzs:''};let n=0,x=t;
+  for(const k of['xg','ch','m','g']){const f=x.match(T[k]);if(f){o[k]=f[1];n+=+f[1];x=x.replace(f[0],' ')}}
+  const q=/media docena/.test(x)?6:(x.match(/(\d+)\s*docenas?/)?+x.match(/(\d+)\s*docenas?/)[1]*12:/docena/.test(x)?12:+(x.match(/\d+/)||[0])[0]);
+  // Si las tallas no suman lo que se dijo, mejor solo el total: las tallas quedan escritas en observaciones
+  if(n&&q&&q!==n)return{ch:'',m:'',g:'',xg:'',pzs:String(q)};if(!n&&q)o.pzs=String(q);return o}
+function ordenDe(p,folio){const h=new Date(),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),q=sinAc(String(p.que||'').toLowerCase()),a=PRENDA.find(x=>x[0].test(q)),z=piezasDe(p.cantidad);
+  const obs=['Pedido: '+[p.cantidad,p.que].filter(Boolean).join(' '),p.detalles,p.precio&&'Precio dicho: '+p.precio,p.anticipo&&'Anticipo dicho: '+p.anticipo+' (falta registrarlo en Cobro)',p.entrega&&'Entrega: '+bonita(p.entrega),p.falta&&'Falta preguntar: '+p.falta].filter(Boolean).join('. ');
+  const d={atiende:'',folio:String(folio),fecha:f(h),entrega:p.entrega?f(new Date(p.entrega)):'',cliente:p.cliente||'',tel:p.telefono||'',sinTel:!p.telefono,diseno:'',sBord:!/\bdtf\b|estampad/.test(q+' '+sinAc(String(p.detalles||'').toLowerCase())),sDtf:/\bdtf\b/.test(q+' '+String(p.detalles||'').toLowerCase()),sMail:false,sWa:false,modo:'pedido',sumarBord:true,autoObs:true,logoClean:true,obs,img:'',bords:[{pos:'Frente',desc:'',alto:'',ancho:'',precio:''}],
+    rows:[{art:a?a[1]:'',cod:a?a[1]:'',desc:String(p.que||''),color:'',sexo:'',...z,prenda:''}],link:p.id,_t:Date.now()};d._sync=d._t;
+  const n=['ch','m','g','xg'].reduce((s,k)=>s+(+z[k]||0),0)||+z.pzs||0;
+  return{folio:d.folio,cliente:d.cliente,tel:d.tel,fecha:d.fecha,entrega:d.entrega||null,modo:'pedido',piezas:n,equipo:AIN(),data:d,actualizado:h.toISOString()}}
+const haciendo=new Map();
+function pedOrden(id){if(!haciendo.has(id))haciendo.set(id,(async()=>{try{
+    const s=await token();if(!s)throw new Error('sin sesión');const pon=f=>{const p=J.pedidos.find(x=>x.id===id);if(p){p.folio=String(f);guardar()}return String(f)};
+    const ya=await rest('ordenes_trabajo?select=folio&data->>link=eq.'+encodeURIComponent(id)+'&limit=1');if(ya&&ya[0])return pon(ya[0].folio);
+    for(let i=0;i<4;i++){const p=J.pedidos.find(x=>x.id===id);if(!p)return null;
+      const l=await rest('ordenes_trabajo?select=folio&order=creado.desc&limit=500'),n=(l||[]).reduce((a,x)=>Math.max(a,parseInt(x.folio,10)||0),0)+1;
+      // Solo inserta: si otro aparato tomó ese folio, prueba con el siguiente. Nunca pisa una orden.
+      try{await rest('ordenes_trabajo',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({owner:s.uid,...ordenDe(p,n)})});return pon(n)}catch(x){if(x.status!==409)throw x}}
+    throw new Error('folio')}finally{haciendo.delete(id)}})());return haciendo.get(id)}
+async function ordenesPend(){for(const p of J.pedidos.filter(p=>p.ok&&p.aOrden&&!p.folio&&!p.fin))await pedOrden(p.id).catch(()=>{})}
 function pedForm(p){const c=(k,n,t)=>'<div class="f"><label>'+n+'</label><input data-pk="'+k+'" '+(t||'')+' value="'+esc(p[k]||'')+'"></div>';hoja('<h2>Pedido'+(p.cliente?' de '+esc(p.cliente):'')+'</h2>'+c('cliente','Cliente')+c('telefono','Teléfono','type="tel"')+c('que','Qué pidió')+c('cantidad','Cantidad y tallas')+c('detalles','Detalles')+c('entrega','Entrega','type="datetime-local"')+c('precio','Precio')+c('anticipo','Anticipo')+'<button class="btm" id="ped-ok" data-pid="'+p.id+'">Guardar</button><button class="btg" data-x>Cancelar</button>')}
-function pedOk(p){p.ok=Date.now();p.falta=p.falta||'';if(p.entrega&&!p.tar&&new Date(p.entrega)>new Date()){const t={id:nid('t'),texto:'Entregar '+[p.cantidad,p.que].filter(Boolean).join(' ')+(p.cliente?' a '+p.cliente:''),fecha:p.entrega,creada:Date.now(),hecha:false,origen:'pedido',av:{}};J.tareas.push(t);p.tar=t.id}guardar();toast('Pedido confirmado'+(p.tar?'. Te recuerdo la entrega':''))}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-ped]'),o=e.target.closest('#ped-ok');if(o){const p=J.pedidos.find(x=>x.id===o.dataset.pid);if(p){document.querySelectorAll('[data-pk]').forEach(i=>p[i.dataset.pk]=i.dataset.pk==='entrega'?validaF(i.value):i.value.trim());p.falta='';cerrar();guardar()}return}
-  if(!b)return;const p=J.pedidos.find(x=>x.id===b.dataset.pid);if(!p)return;const k=b.dataset.ped;if(k==='ok')pedOk(p);if(k==='ed')pedForm(p);if(k==='no'){J.pedidos=J.pedidos.filter(x=>x!==p);guardar()}if(k==='fin'){p.fin=Date.now();const t=J.tareas.find(x=>x.id===p.tar);if(t){t.hecha=true;t.hechaEn=Date.now()}guardar();toast('Pedido entregado')}});
+function pedOk(p){p.ok=Date.now();p.falta=p.falta||'';if(p.entrega&&!p.tar&&new Date(p.entrega)>new Date()){const t={id:nid('t'),texto:'Entregar '+[p.cantidad,p.que].filter(Boolean).join(' ')+(p.cliente?' a '+p.cliente:''),fecha:p.entrega,creada:Date.now(),hecha:false,origen:'pedido',av:{}};J.tareas.push(t);p.tar=t.id}p.aOrden=1;guardar();toast('Pedido confirmado'+(p.tar?'. Te recuerdo la entrega':''));return pedOrden(p.id).then(f=>{if(f)toast('Orden de trabajo #'+f+' lista');return f}).catch(()=>{toast('Confirmado. La orden se crea al volver la conexión');return null})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ped]'),o=e.target.closest('#ped-ok');if(o){const p=J.pedidos.find(x=>x.id===o.dataset.pid);if(p){document.querySelectorAll('[data-pk]').forEach(i=>p[i.dataset.pk]=i.dataset.pk==='entrega'?validaF(i.value):i.value.trim());p.falta='';cerrar();guardar();if(p.folio)toast('Corregido aquí. Corrige también la orden #'+p.folio)}return}
+  if(!b)return;const p=J.pedidos.find(x=>x.id===b.dataset.pid);if(!p)return;const k=b.dataset.ped;if(k==='ok')pedOk(p);if(k==='or'){if(p.folio)location.href='../orden/?folio='+encodeURIComponent(p.folio);else{b.disabled=true;b.textContent='Creando…';p.aOrden=1;pedOrden(p.id).then(f=>{if(f)toast('Orden de trabajo #'+f+' lista')}).catch(()=>{toast('No se pudo crear. Revisa tu internet');pintar()})}}if(k==='ed')pedForm(p);if(k==='no'){J.pedidos=J.pedidos.filter(x=>x!==p);guardar()}if(k==='fin'){p.fin=Date.now();const t=J.tareas.find(x=>x.id===p.tar);if(t){t.hecha=true;t.hechaEn=Date.now()}guardar();toast('Pedido entregado')}});
 function pedHtml(){const l=J.pedidos.filter(p=>!p.fin).sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||b.act-a.act);if(!l.length)return on('jv-angel')?'<h3>Pedidos</h3><p class="lim">Cuando un cliente te haga un pedido, aparece aquí solo. Tú atiéndelo normal.</p>':'';
   return '<h3>Pedidos</h3>'+l.slice(0,12).map(p=>'<div class="ped '+(p.ok?'ok':'')+'"><b>'+esc([p.cantidad,p.que].filter(Boolean).join(' '))+'</b><span class="pc">'+esc([p.cliente||'Cliente sin nombre',p.telefono].filter(Boolean).join(', '))+'</span>'+(p.detalles?'<span>'+esc(p.detalles)+'</span>':'')+'<span>'+[p.entrega&&'Entrega '+bonita(p.entrega),p.precio&&'Precio '+esc(p.precio),p.anticipo&&'Anticipo '+esc(p.anticipo)].filter(Boolean).join('. ')+'</span>'+(p.falta&&!p.ok?'<span class="fa">Falta preguntar: '+esc(p.falta)+'</span>':'')
-    +'<div class="pb">'+(p.ok?'<button data-ped="fin" data-pid="'+p.id+'">Entregado</button>':'<button class="si" data-ped="ok" data-pid="'+p.id+'">Confirmar</button>')+'<button data-ped="ed" data-pid="'+p.id+'">Corregir</button><button data-ped="no" data-pid="'+p.id+'">Quitar</button></div></div>').join('')}
+    +'<div class="pb">'+(p.ok?'<button class="si" data-ped="or" data-pid="'+p.id+'">'+(p.folio?'Ver orden #'+esc(p.folio):'Hacer orden')+'</button><button data-ped="fin" data-pid="'+p.id+'">Entregado</button>':'<button class="si" data-ped="ok" data-pid="'+p.id+'">Confirmar</button>')+'<button data-ped="ed" data-pid="'+p.id+'">Corregir</button><button data-ped="no" data-pid="'+p.id+'">Quitar</button></div></div>').join('')}
 let aT=null;function alarmas(){if(!APP||!APP.alarmas)return;clearTimeout(aT);aT=setTimeout(()=>{try{APP.alarmas(JSON.stringify(J.tareas.filter(t=>!t.hecha&&t.fecha&&new Date(t.fecha)>new Date()).slice(0,60).map(t=>({id:t.id,texto:t.texto,ms:new Date(t.fecha).getTime()}))))}catch(x){}},800)}
 
 /* ---------- pantalla de hoy ---------- */
@@ -492,9 +526,13 @@ const HAZ=[['falla','Resolver una falla','Paso a paso','Tengo una falla y necesi
   ['doc','Leer un manual','PDF o fotos','','<path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/>'],
   ['cot','Cotizar a un cliente','Con tus precios','Ayúdame a cotizar un trabajo. Pregúntame lo que necesites.','<path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h4"/>'],
   ['pub','Idea de publicidad','Como un socio','Propón una idea de publicidad para mi negocio y la discutimos.','<path d="M3 10v4h4l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6"/>']];
+function fondoHtml(){if(!APP)return'';if(!APP.permisos)return'<div class="ped"><b>Actualiza la app</b><span>La nueva te contesta aunque estés en otra app.</span><div class="pb"><button class="si" data-act="1">Descargar</button></div></div>';
+  let p={};try{p=JSON.parse(APP.permisos())}catch(x){}if(p.encima&&p.bateria||LS.get('jv-perm-no'))return'';
+  return'<div class="ped"><b>Para que conteste estando en otra app</b>'+(p.encima?'':'<span>Permite “Aparecer encima” para que se abra al llamarlo.</span>')+(p.bateria?'':'<span>Quítale el ahorro de batería para que no se duerma.</span>')+'<div class="pb"><button class="si" data-perm="'+(p.encima?'bateria':'encima')+'">Permitir</button><button data-perm="no">Ahora no</button></div></div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-perm],[data-act]');if(!b)return;if(b.dataset.act){location.href='http://bordalink.github.io/asistente/Link.apk';return}if(b.dataset.perm==='no'){LS.set('jv-perm-no','1');pintaHoy()}else APP.pide(b.dataset.perm)});
 function pintaHoy(){const H=$('#hoy');if(!H)return;const ah=Date.now(),p=J.tareas.filter(t=>!t.hecha).sort((a,b)=>(a.fecha||'9')<(b.fecha||'9')?-1:1),m=J.manual.slice(-2).reverse(),mq=MAQ.map(x=>({n:x.maquina,d:x.data||{}})),cola=COLA.filter(c=>c.estado!=='terminado').length;
   H.innerHTML='<div class="nums"><button data-ir="pend"><b>'+p.length+'</b><span>Pendientes</span></button><button data-ir="mem"><b>'+J.manual.length+'</b><span>En tu manual</span></button><button data-ir="mem"><b>'+J.docs.length+'</b><span>Documentos</span></button></div>'
-  +pedHtml()+'<h3>Lo que sigue</h3>'+(p.length?'<ul class="sig">'+p.slice(0,3).map(t=>'<li><i class="'+(t.fecha&&new Date(t.fecha)<ah?'tarde':'')+'"></i><span>'+esc(t.texto)+'<small>'+(t.fecha?bonita(t.fecha):'Sin hora')+'</small></span></li>').join('')+'</ul>':'<p class="lim">Nada pendiente. Dile “recuérdame a las 6 llamar al proveedor” y él se encarga.</p>')
+  +fondoHtml()+pedHtml()+'<h3>Lo que sigue</h3>'+(p.length?'<ul class="sig">'+p.slice(0,3).map(t=>'<li><i class="'+(t.fecha&&new Date(t.fecha)<ah?'tarde':'')+'"></i><span>'+esc(t.texto)+'<small>'+(t.fecha?bonita(t.fecha):'Sin hora')+'</small></span></li>').join('')+'</ul>':'<p class="lim">Nada pendiente. Dile “recuérdame a las 6 llamar al proveedor” y él se encarga.</p>')
   +(mq.length||cola?'<h3>Tu taller</h3><ul class="sig">'+mq.slice(0,4).map(x=>'<li><i class="'+(x.d.bordando?'va':'')+'"></i><span>Máquina '+esc(x.n)+'<small>'+(x.d.bordando?'Trabajando'+(x.d.piezas!=null?', '+esc(x.d.piezas)+' de '+esc(x.d.piezas_meta||'?')+' piezas':''):'Detenida'+(x.d.alerta?': '+esc(x.d.alerta):''))+'</small></span></li>').join('')+(cola?'<li><i></i><span>'+cola+(cola===1?' trabajo':' trabajos')+' en cola</span></li>':'')+'</ul>':'')
   +'<h3>Pídele a '+esc(AIN())+'</h3><div class="haz">'+HAZ.map(h=>'<button data-haz="'+h[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+h[4]+'</svg><b>'+h[1]+'</b><span>'+h[2]+'</span></button>').join('')+'</div>'
   +(m.length?'<h3>Lo último que aprendió</h3><ul class="sig">'+m.map(x=>'<li><i class="va"></i><span>'+esc(x.texto.slice(0,130))+'<small>'+esc(x.tema)+'</small></span></li>').join('')+'</ul>':'')}

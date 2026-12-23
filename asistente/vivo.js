@@ -9,9 +9,10 @@ const Vivo = (() => {
   const declara = (l, vivo) => l.map(t => { const p = t.inputSchema && Object.keys(t.inputSchema.properties || {}).length ? { parameters: esq(t.inputSchema) } : {}; return { name: t.name, description: t.description, ...p, ...(vivo ? { behavior: 'BLOCKING' } : {}) }; });
   const ejecuta = async (l, f) => { const t = l.find(x => x.name === f.name); if (!t) return { error: 'Acción desconocida' }; try { return { result: await t.execute(f.args || {}) ?? {} }; } catch (e) { return { error: String(e?.message || 'No se pudo') }; } };
 
-  function sesion({ pide, on, handle: previo, espera = 50000 }) { // debe crearse dentro del toque de la persona
+  function sesion({ pide, on, handle: previo, espera = 50000, micro }) { // debe crearse dentro del toque de la persona
     const A = new (window.AudioContext || window.webkitAudioContext)(); A.resume?.();
-    const mic = navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) : Promise.reject(new Error('sin micrófono'));
+    const cierraMic = s => { if (!micro) s.getTracks().forEach(t => t.stop()); }; // el micrófono compartido lo cierra la app
+    const mic = micro ? micro() : navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) : Promise.reject(new Error('sin micrófono'));
     mic.catch(() => {});
     let ws = null, vive = true, lista = false, pista = null, nodo = null, sig = 0, fuentes = new Set(), turnoU = true, turnoM = true, handle = previo || '', reinicios = 0, ult = Date.now(), herr = [], callar = false, cola = [], estado = '';
     const pon = e => { if (vive && e !== estado) { estado = e; on.estado(e); } };
@@ -35,17 +36,18 @@ const Vivo = (() => {
       };
       w.onclose = e => { if (w !== ws || !vive) return; console.warn('voz cerrada', e.code, e.reason); if (handle && lista && reinicios++ < 4) { pon('piensa'); conecta().catch(x => fin(x?.code || 'red')); } else fin(lista ? 'corte' : 'conexion', e.reason); };
     }
-    function fin(m, d) { if (!vive) return; vive = false; clearInterval(reloj); calla(); try { pista?.getTracks().forEach(t => t.stop()); nodo?.disconnect(); } catch {} mic.then(s => s.getTracks().forEach(t => t.stop())).catch(() => {}); try { ws?.close(); } catch {} A.close?.().catch(() => {}); on.fin(m, d); }
+    function fin(m, d) { if (!vive) return; vive = false; clearInterval(reloj); calla(); try { nodo?.disconnect(); } catch {} mic.then(cierraMic).catch(() => {}); try { ws?.close(); } catch {} A.close?.().catch(() => {}); on.fin(m, d); }
     // Sin plática por un rato se pausa solo: el micrófono no se queda abierto ni gasta
     const reloj = setInterval(() => { if (!fuentes.size && Date.now() - ult > espera) fin('silencio'); }, 3000);
     return {
       async inicia(primero) {
-        let hay = true; try { pista = await mic; if (!vive) return pista.getTracks().forEach(t => t.stop()); } catch { hay = false; on.sinMic?.(); }
+        let hay = true; try { pista = await mic; if (!vive) return cierraMic(pista); } catch { hay = false; on.sinMic?.(); }
         if (hay) { const u = URL.createObjectURL(new Blob([CAPTA], { type: 'text/javascript' })); await A.audioWorklet.addModule(u); URL.revokeObjectURL(u); if (!vive) return; nodo = new AudioWorkletNode(A, 'capta', { numberOfOutputs: 0 }); nodo.port.onmessage = e => { if (lista) manda({ realtimeInput: { audio: { data: b64(new Uint8Array(e.data.buffer)), mimeType: 'audio/pcm;rate=16000' } } }); }; A.createMediaStreamSource(pista).connect(nodo); }
         try { await conecta(primero); } catch (e) { fin(e?.code || 'red'); }
       },
       texto(q) { ult = Date.now(); calla(); turnoU = turnoM = true; pon('piensa'); lista ? manda({ realtimeInput: { text: q } }) : cola.push(q); },
       imagen(b) { if (lista) { ult = Date.now(); manda({ realtimeInput: { video: { data: b, mimeType: 'image/jpeg' } } }); } },
+      paciencia(ms) { espera = ms; ult = Math.max(ult, Date.now() - ms + 8000); },
       interrumpe() { calla(); callar = true; pon('oye'); }, fin: () => fin('cierre'), vive: () => vive, estado: () => estado,
     };
   }
