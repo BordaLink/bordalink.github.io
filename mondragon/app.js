@@ -315,6 +315,11 @@ document.addEventListener('click', e => { if (e.target.closest('[data-priv]')) p
 if (WEB) { $('#salir').hidden = false; $('#salir').onclick = async () => { rol('c'); await WEB.sale(); toast('Sesión cerrada'); };
   WEB.lista.then(() => { let g; try { g = localStorage.getItem('mondragon-rol'); } catch {} if (g === 'e' && WEB.miembro() && ROL !== 'e' && !voz.abierto()) rol('e'); const c = new URLSearchParams(location.hash.slice(1)).get('activar'); if (c) acceso(c); }); }
 $('#hablar').onclick = () => voz.abre();
+async function solo() { // si ya dio permiso y el navegador deja sonar, Link recibe sin tocar nada
+  if (!WEB || location.hash.includes('activar')) return; try { if ((await navigator.permissions.query({ name: 'microphone' })).state !== 'granted') return; const A = new AudioContext(); await new Promise(r => setTimeout(r, 250)); const deja = A.state === 'running'; A.close(); if (!deja) return; } catch { return; }
+  await WEB.lista; setTimeout(() => { const b = $('#abre'); if (b && !dlg.open) b.click(); }, 1100);
+}
+solo();
 window.entrar = () => voz.abre(true);
 // ---- arranque
 function inicia(d) {

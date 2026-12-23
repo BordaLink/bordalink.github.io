@@ -1,11 +1,10 @@
 {
- "name": "Link · Asistente IA",
+ "name": "Link by Link Labs",
  "short_name": "Link",
  "id": "/asistente/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait",
  "background_color": "#0a0820",
  "theme_color": "#0a0820",
  "icons": [
