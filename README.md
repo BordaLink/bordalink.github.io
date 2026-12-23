@@ -7,7 +7,7 @@ Cada carpeta es una app con su propia dirección. Lo que se sube a `main` se pub
 | App | Para qué sirve | Abrir | Carpeta |
 |---|---|---|---|
 | **BordaLink** | App principal del taller: clientes, pedidos y producción | [abrir](https://bordalink.github.io/) | raíz (`index.html`) |
-| **Link** | Asistente de voz: escucha, anota pedidos y, al confirmarlos, crea su orden de trabajo | [abrir](https://bordalink.github.io/asistente/) | [`asistente/`](asistente) |
+| **Link** | Asistente de voz: escucha, anota pedidos y, al confirmarlos, llena la hoja de cada giro (orden, comanda, cita…) | [abrir](https://bordalink.github.io/asistente/) | [`asistente/`](asistente) |
 | **Orden de trabajo** | Órdenes, cobro, anticipos y factura | [abrir](https://bordalink.github.io/orden/) | [`orden/`](orden) |
 | **BordaConnect** | Recibe diseños DST compartidos desde el celular | [abrir](https://bordalink.github.io/bordaconnect/) | [`bordaconnect/`](bordaconnect) |
 | **Ponchado y bordado** | Vista realista del bordado | [abrir](https://bordalink.github.io/bordado/) | [`bordado/`](bordado) |
