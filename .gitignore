@@ -1,0 +1,13 @@
+# Nunca subir llaves ni claves
+*.jks
+*.keystore
+*.pem
+.env*
+clave.txt
+*llave-de-firma*
+# Basura del sistema
+.DS_Store
+Thumbs.db
+*.whl
+__pycache__/
+node_modules/
