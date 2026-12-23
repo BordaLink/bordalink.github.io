@@ -49,5 +49,5 @@ const Vivo = (() => {
       interrumpe() { calla(); callar = true; pon('oye'); }, fin: () => fin('cierre'), vive: () => vive, estado: () => estado,
     };
   }
-  return { sesion, declara, ejecuta };
+  return { sesion, declara, ejecuta, CAPTA, b64 };
 })();
