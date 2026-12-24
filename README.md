@@ -34,6 +34,7 @@ En el navegador donde BordaLink ya está abierto: [sacar código](https://bordal
 | `link-ia` | Respuestas de Link y anotado de pedidos |
 | `link-vivo` | Permiso temporal para la voz en vivo de Link |
 | `link-codigo` | Código de un solo uso para conectar otro aparato |
+| `link-cuenta` | Crea cuentas nuevas de Link con clave de invitación (con topes de uso propios) |
 | `avisos` | Notificaciones con el celular bloqueado |
 | `ia-imagen` | Mejora de imagen y efecto bordado |
 | `facturar` | Emite la factura de una orden |

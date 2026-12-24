@@ -10,6 +10,8 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const DUENOS = ["bordalink2017@gmail.com"];
+// Cuentas creadas desde la invitación de Link (dic 2026): tienen tope propio y no gastan el del taller
+const esNueva = (u: any) => Date.parse(u.created_at) > Date.parse("2026-12-24T04:30:00Z");
 const MODELO_OK = /^gemini-[a-z0-9.\-]+$/;
 
 let clave: string | null = null, claveT = 0;
@@ -47,6 +49,12 @@ Deno.serve(async (req) => {
   }
 
   if (typeof b.modelo !== "string" || !MODELO_OK.test(b.modelo) || typeof b.cuerpo !== "object") return json({ error: "Petición inválida" }, 400);
+  if (esNueva(user)) {
+    if (JSON.stringify(b.cuerpo).length > 15_000_000) return json({ error: "muy grande" }, 413);
+    const { data: ok, error } = await sb.rpc("brm_consumir", { p_accion: "link_ia_inv", p_quien: "u:" + user.id, p_max: 400, p_dia: 2000 });
+    if (error) return json({ error: "servidor" }, 500);
+    if (!ok) return json({ error: "limite" }, 429);
+  }
   const k = await leeClave();
   if (!k) return json({ error: "Falta la clave de Gemini en la nube" }, 412);
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${b.modelo}:generateContent`, {

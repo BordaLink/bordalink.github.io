@@ -6,6 +6,8 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const CORS = { "Access-Control-Allow-Origin": "https://bordalink.github.io", "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const VOCES = ["Charon", "Orus", "Fenrir", "Puck", "Iapetus", "Algenib", "Kore", "Aoede", "Zephyr"], VIVO = "models/gemini-3.8-live";
+// Cuentas creadas desde la invitación de Link (dic 2026): tienen tope propio y no gastan el del taller
+const esNueva = (u: any) => Date.parse(u.created_at) > Date.parse("2026-12-24T04:30:00Z");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -17,7 +19,9 @@ Deno.serve(async (req) => {
   let b: any; try { b = await req.json(); } catch { return json({ error: "formato" }, 400); }
   const her = Array.isArray(b.herramientas) ? b.herramientas.slice(0, 40) : [];
   if (JSON.stringify(her).length > 40000) return json({ error: "muy grande" }, 413);
-  const { data: ok, error } = await sb.rpc("brm_consumir", { p_accion: "link_voz", p_quien: "u:" + u.user.id, p_max: 120, p_dia: 300 });
+  const { data: ok, error } = await sb.rpc("brm_consumir", esNueva(u.user)
+    ? { p_accion: "link_voz_inv", p_quien: "u:" + u.user.id, p_max: 20, p_dia: 100 }
+    : { p_accion: "link_voz", p_quien: "u:" + u.user.id, p_max: 120, p_dia: 300 });
   if (error) return json({ error: "servidor" }, 500);
   if (!ok) return json({ error: "limite" }, 429);
   const k = Deno.env.get("GEMINI_API_KEY") || (await sb.from("link_secretos").select("v").eq("k", "gemini").maybeSingle()).data?.v;
